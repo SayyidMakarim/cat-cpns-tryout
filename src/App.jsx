@@ -334,7 +334,9 @@ export default function App() {
             <div className="h-10 w-10 rounded-full bg-white/15 grid place-items-center font-bold">CAT</div>
             <div>
               <div className="text-lg font-bold leading-tight">Simulasi CAT CPNS</div>
-              <div className="text-xs text-sky-100">SKD + SKB • Mode Tryout • Demo</div>
+              <div className="text-xs text-sky-100">
+                SKD + SKB • {SKD_QUESTIONS.length} soal SKD • {SKD_META.durationMinutes} menit
+              </div>
             </div>
           </div>
           <nav className="flex flex-wrap gap-2 text-sm">
@@ -356,7 +358,7 @@ export default function App() {
                   <Badge tone="blue">SKD + SKB</Badge>
                   <Badge tone="green">Penilaian otomatis</Badge>
                   <Badge tone="amber">Timer & navigasi soal</Badge>
-                  <Badge tone="slate">Demo (bukan soal resmi)</Badge>
+                  <Badge tone="slate">{SKD_QUESTIONS.length} soal SKD • {SKD_META.durationMinutes} menit</Badge>
                 </div>
               </section>
 
@@ -391,8 +393,8 @@ export default function App() {
                   <button onClick={()=>startExam(examKind)} className="rounded-lg bg-sky-700 px-5 py-2.5 text-white font-semibold hover:bg-sky-800">Mulai Tryout</button>
                   <button onClick={resetAll} className="rounded-lg border border-slate-300 px-5 py-2.5 text-slate-700 hover:bg-slate-50">Reset sesi</button>
                 </div>
-                <p className="mt-4 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-3">
-                  Catatan penting: paket ini berisi <b>soal demo/contoh</b> untuk simulasi tampilan dan mekanisme CAT. <b>Bukan soal resmi BKN</b> dan bukan bocoran soal ujian. Silakan tambah/impor soal sendiri sesuai kebutuhan belajar.
+                <p className="mt-4 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded p-3">
+                  Paket SKD berisi <b>{SKD_QUESTIONS.length} soal</b> (30 TWK, 35 TIU, 45 TKP) dalam <b>{SKD_META.durationMinutes} menit</b>, mengikuti komposisi resmi SKD CPNS. Soal disusun sebagai latihan sesuai kisi-kisi, <b>bukan reproduksi soal ujian BKN</b>.
                 </p>
               </section>
             </div>
@@ -515,7 +517,6 @@ export default function App() {
                         <div>
                           <span className="font-semibold mr-2">{opt.key}.</span>
                           <span>{opt.text}</span>
-                          {current.section === "TKP" && typeof opt.score === 'number' && <span className="ml-2 text-xs text-slate-400">(skor {opt.score})</span>}
                         </div>
                       </label>
                     );
@@ -586,7 +587,7 @@ export default function App() {
                 <div>
                   {result.kind === 'SKD' ? (
                     <div className={`px-4 py-2 rounded-lg font-bold ${result.result.pass ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
-                      {result.result.pass ? 'LULUS PASSING GRADE (Demo)' : 'BELUM LULUS PASSING GRADE (Demo)'}
+                      {result.result.pass ? 'LULUS PASSING GRADE' : 'BELUM LULUS PASSING GRADE'}
                     </div>
                   ) : (
                     <div className={`px-4 py-2 rounded-lg font-bold ${result.result.pass ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
@@ -610,7 +611,7 @@ export default function App() {
                   <div className="rounded-lg border border-sky-200 p-4 bg-sky-50">
                     <div className="text-sm text-sky-700 font-semibold">TOTAL SKD</div>
                     <div className="text-3xl font-bold mt-1 text-sky-900">{result.result.totalScore}</div>
-                    <div className="text-xs text-slate-500 mt-1">Maks (demo ini): {pack?.kind==='SKD' ? '' : ''} tergantung jumlah soal</div>
+                    <div className="text-xs text-slate-500 mt-1">Maks: {total * 5}</div>
                   </div>
                 </div>
               ) : (
@@ -709,7 +710,7 @@ export default function App() {
       </main>
 
       <footer className="py-6 text-center text-xs text-slate-500">
-        © 2026 Simulasi CAT CPNS (Demo) • Bukan aplikasi resmi BKN • Soal demo untuk latihan.
+        © 2026 Simulasi CAT CPNS • Bukan aplikasi resmi BKN • Soal latihan sesuai kisi-kisi.
       </footer>
     </div>
   );

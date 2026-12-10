@@ -7,7 +7,8 @@ Web app demo untuk tryout/simulasi CAT CPNS dengan hosting **Cloudflare Pages + 
 - **GitHub Pages (preview statis):** https://sayyidmakarim.github.io/cat-cpns-tryout/
 
 ## Fitur
-- Simulasi **SKD** (TWK, TIU, TKP) dan **SKB** (paket bidang, contoh: Pranata Komputer/TI)
+- Simulasi **SKD lengkap: 110 soal / 100 menit** (TWK 30, TIU 35, TKP 45) sesuai komposisi resmi
+- Simulasi **SKB** (paket bidang, contoh: Pranata Komputer/TI)
 - Timer hitung mundur + navigasi nomor soal (terjawab / ragu-ragu / belum)
 - Penilaian otomatis
   - TWK/TIU: benar +5, salah/kosong 0
@@ -21,7 +22,7 @@ Web app demo untuk tryout/simulasi CAT CPNS dengan hosting **Cloudflare Pages + 
 
 ## Penting (disclaimer)
 - Ini **bukan aplikasi resmi BKN**.
-- Paket soal bawaan adalah **soal demo/contoh**, bukan soal resmi ujian dan bukan bocoran.
+- Paket soal bawaan adalah **soal latihan orisinal yang disusun mengikuti kisi-kisi SKD CPNS**, bukan reproduksi soal ujian BKN dan bukan bocoran.
 - BKN **tidak menyediakan database soal resmi/API publik** untuk diambil bebas.
 
 ## Jalankan lokal
