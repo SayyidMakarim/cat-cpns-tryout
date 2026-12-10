@@ -16,8 +16,9 @@ Web app demo untuk tryout/simulasi CAT CPNS dengan hosting **Cloudflare Pages + 
   - SKB: skor persen berdasarkan jawaban benar
 - Review jawaban + pembahasan
 - Riwayat tryout tersimpan di perangkat (localStorage)
-- **Sinkronisasi riwayat opsional ke Cloudflare D1** dengan kode unik (mis. `CPNS-ABCD-EFGH-JKLM`)
-  - Buka riwayat yang sama di perangkat lain dengan memasukkan kode tersebut
+- **Sinkronisasi riwayat otomatis ke Cloudflare D1**
+  - Kode sinkronisasi dibuat otomatis saat tryout pertama selesai; tidak perlu klik tombol
+  - Kode (mis. `CPNS-ABCD-EFGH-JKLM`) ditampilkan untuk membuka riwayat yang sama di perangkat lain
   - Tanpa login/email; kode berlaku sebagai kunci akses, jadi jangan dibagikan
 
 ## Penting (disclaimer)

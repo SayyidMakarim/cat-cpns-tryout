@@ -78,6 +78,7 @@ export default function App() {
   const [syncError, setSyncError] = useState("");
   const [syncNotice, setSyncNotice] = useState("");
   const tickRef = useRef(null);
+  const syncBusyRef = useRef(false);
 
   // resume
   useEffect(() => {
@@ -173,6 +174,32 @@ export default function App() {
     if (i >= 0 && i < total) setIdx(i);
   }
 
+  async function ensureCloudPlayer() {
+    if (syncCode) return syncCode;
+    if (!cloudReady || syncBusyRef.current) return "";
+    syncBusyRef.current = true;
+    try {
+      const data = await createCloudPlayer();
+      saveSyncCode(data.code);
+      setSyncCode(data.code);
+      // Unggah riwayat lokal yang sudah ada ke cloud.
+      const local = loadHistory();
+      for (const e of [...local].reverse()) {
+        try {
+          await saveCloudEntry(data.code, e);
+        } catch {
+          /* lewati entri yang gagal */
+        }
+      }
+      return data.code;
+    } catch (err) {
+      setSyncError(`Sinkronisasi otomatis gagal: ${err.message}`);
+      return "";
+    } finally {
+      syncBusyRef.current = false;
+    }
+  }
+
   async function handleSubmit(auto = false) {
     if (!pack) return;
     if (!auto) {
@@ -213,7 +240,20 @@ export default function App() {
         setHistory(loadHistory());
       }
     } else {
-      setHistory(loadHistory());
+      const code = await ensureCloudPlayer();
+      if (code) {
+        try {
+          await saveCloudEntry(code, entry);
+          const entries = await getCloudHistory(code);
+          setHistory(entries);
+          setSyncError("");
+        } catch (err) {
+          setSyncError(`Gagal sinkron: ${err.message}`);
+          setHistory(loadHistory());
+        }
+      } else {
+        setHistory(loadHistory());
+      }
     }
   }
 
@@ -446,16 +486,16 @@ export default function App() {
                 ) : (
                   <div className="space-y-3">
                     <p className="text-sm text-slate-600">
-                      Simpan riwayat di Cloudflare D1 dan buka di perangkat lain dengan kode sinkronisasi.
+                      Sinkronisasi otomatis aktif. Riwayat langsung tersimpan ke Cloudflare D1 setelah tryout pertama selesai, tanpa perlu klik apa pun.
                     </p>
                     <button
                       onClick={startCloudSync}
                       disabled={syncBusy}
-                      className="w-full rounded-lg bg-sky-700 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-50"
+                      className="w-full rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-800 hover:bg-sky-100 disabled:opacity-50"
                     >
-                      {syncBusy ? "Memproses..." : "Buat kode sinkronisasi"}
+                      {syncBusy ? "Memproses..." : "Sinkronkan riwayat sekarang"}
                     </button>
-                    <div className="text-center text-xs text-slate-400">atau</div>
+                    <div className="text-center text-xs text-slate-400">atau buka di perangkat lain</div>
                     <input
                       value={syncInput}
                       onChange={(e) => setSyncInput(e.target.value.toUpperCase())}
