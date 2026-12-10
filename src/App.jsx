@@ -2,6 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SKD_META, SKD_QUESTIONS } from "./data/skd";
 import { SKB_PACKS } from "./data/skb";
 import { calcSkdScore, calcSkbScore, clearState, formatTime, loadHistory, loadState, saveHistory, saveState } from "./lib/engine";
+import {
+  attachCloudPlayer,
+  clearSavedSyncCode,
+  createCloudPlayer,
+  deleteCloudHistory,
+  detectCloud,
+  getCloudHistory,
+  getSavedSyncCode,
+  saveCloudEntry,
+  saveSyncCode,
+} from "./lib/cloud";
 
 const MODES = {
   HOME: "home",
@@ -59,6 +70,13 @@ export default function App() {
   const [timeLeft, setTimeLeft] = useState(0);
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState(loadHistory());
+  const [cloudReady, setCloudReady] = useState(false);
+  const [cloudChecked, setCloudChecked] = useState(false);
+  const [syncCode, setSyncCode] = useState("");
+  const [syncInput, setSyncInput] = useState("");
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [syncError, setSyncError] = useState("");
+  const [syncNotice, setSyncNotice] = useState("");
   const tickRef = useRef(null);
 
   // resume
@@ -73,6 +91,35 @@ export default function App() {
       setMode(MODES.EXAM);
       setExamKind(s.pack.kind);
     }
+  }, []);
+
+  // Deteksi Cloudflare D1 dan pulihkan kode sinkronisasi tersimpan.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const available = await detectCloud();
+      if (cancelled) return;
+      setCloudReady(available);
+      setCloudChecked(true);
+      if (!available) return;
+
+      const saved = getSavedSyncCode();
+      if (!saved) return;
+
+      try {
+        await attachCloudPlayer(saved);
+        const entries = await getCloudHistory(saved);
+        if (cancelled) return;
+        setSyncCode(saved);
+        setHistory(entries);
+      } catch {
+        clearSavedSyncCode();
+        if (!cancelled) setHistory(loadHistory());
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // timer
@@ -126,7 +173,7 @@ export default function App() {
     if (i >= 0 && i < total) setIdx(i);
   }
 
-  function handleSubmit(auto = false) {
+  async function handleSubmit(auto = false) {
     if (!pack) return;
     if (!auto) {
       const unanswered = total - answeredCount;
@@ -151,10 +198,23 @@ export default function App() {
       totalQuestions: pack.questions.length,
     };
     saveHistory(entry);
-    setHistory(loadHistory());
     setResult(entry);
     clearState();
     setMode(MODES.RESULT);
+
+    if (syncCode) {
+      try {
+        await saveCloudEntry(syncCode, entry);
+        const entries = await getCloudHistory(syncCode);
+        setHistory(entries);
+        setSyncError("");
+      } catch (err) {
+        setSyncError(`Gagal sinkron: ${err.message}`);
+        setHistory(loadHistory());
+      }
+    } else {
+      setHistory(loadHistory());
+    }
   }
 
   function resetAll() {
@@ -165,6 +225,93 @@ export default function App() {
     setIdx(0);
     setResult(null);
     setMode(MODES.HOME);
+  }
+
+  async function startCloudSync() {
+    setSyncBusy(true);
+    setSyncError("");
+    setSyncNotice("");
+    try {
+      const data = await createCloudPlayer();
+      const code = data.code;
+      saveSyncCode(code);
+      setSyncCode(code);
+
+      // Unggah riwayat lokal yang sudah ada ke cloud.
+      const local = loadHistory();
+      for (const entry of [...local].reverse()) {
+        try {
+          await saveCloudEntry(code, entry);
+        } catch {
+          /* lewati entri yang gagal */
+        }
+      }
+
+      const entries = await getCloudHistory(code);
+      setHistory(entries);
+      setSyncNotice("Kode dibuat. Simpan kode ini untuk membuka riwayat di perangkat lain.");
+    } catch (err) {
+      setSyncError(err.message || "Gagal membuat kode sinkronisasi.");
+    } finally {
+      setSyncBusy(false);
+    }
+  }
+
+  async function connectCloudSync() {
+    const raw = syncInput.trim();
+    if (!raw) {
+      setSyncError("Masukkan kode sinkronisasi terlebih dahulu.");
+      return;
+    }
+    setSyncBusy(true);
+    setSyncError("");
+    setSyncNotice("");
+    try {
+      const data = await attachCloudPlayer(raw);
+      saveSyncCode(data.code);
+      setSyncCode(data.code);
+      setSyncInput("");
+      const entries = await getCloudHistory(data.code);
+      setHistory(entries);
+      setSyncNotice("Terhubung ke riwayat cloud.");
+    } catch (err) {
+      setSyncError(err.message || "Kode tidak bisa dihubungkan.");
+    } finally {
+      setSyncBusy(false);
+    }
+  }
+
+  function disconnectCloud() {
+    clearSavedSyncCode();
+    setSyncCode("");
+    setSyncInput("");
+    setSyncError("");
+    setSyncNotice("");
+    setHistory(loadHistory());
+  }
+
+  async function copySyncCode() {
+    try {
+      await navigator.clipboard.writeText(syncCode);
+      setSyncNotice("Kode disalin ke clipboard.");
+      setSyncError("");
+    } catch {
+      setSyncError("Gagal menyalin otomatis. Salin kode secara manual.");
+    }
+  }
+
+  async function clearHistory() {
+    if (syncCode) {
+      try {
+        await deleteCloudHistory(syncCode);
+      } catch (err) {
+        setSyncError(`Gagal menghapus riwayat cloud: ${err.message}`);
+        return;
+      }
+    }
+    localStorage.removeItem("cat_history");
+    setHistory([]);
+    setSyncNotice("Riwayat dihapus.");
   }
 
   function sectionStats() {
@@ -258,13 +405,81 @@ export default function App() {
                   <li>Navigasi nomor soal + status (terjawab/ragu-ragu/belum)</li>
                   <li>Penilaian otomatis SKD (TWK/TIU/TKP) & SKB</li>
                   <li>Ringkasan hasil & review pembahasan</li>
-                  <li>Riwayat tryout tersimpan di perangkat</li>
+                  <li>Riwayat lokal + sinkronisasi Cloudflare D1 (opsional)</li>
                   <li>Struktur data siap disambung API/Cloudflare D1</li>
                 </ul>
               </section>
+
+              <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 className="font-bold mb-2">Sinkronisasi Cloud</h3>
+                {!cloudChecked ? (
+                  <p className="text-sm text-slate-600">Memeriksa koneksi Cloudflare...</p>
+                ) : !cloudReady ? (
+                  <p className="text-sm text-slate-600">
+                    Cloud sync tidak aktif di host ini. Riwayat tetap disimpan di perangkat.
+                  </p>
+                ) : syncCode ? (
+                  <div className="space-y-3">
+                    <p className="text-sm text-slate-600">
+                      Riwayat tersimpan di Cloudflare D1. Masukkan kode ini di perangkat lain:
+                    </p>
+                    <div className="rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 font-mono text-sm font-bold tracking-wide text-slate-900 break-all">
+                      {syncCode}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={copySyncCode}
+                        className="rounded-lg bg-sky-700 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-800"
+                      >
+                        Salin kode
+                      </button>
+                      <button
+                        onClick={disconnectCloud}
+                        className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                      >
+                        Putuskan
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <p className="text-sm text-slate-600">
+                      Simpan riwayat di Cloudflare D1 dan buka di perangkat lain dengan kode sinkronisasi.
+                    </p>
+                    <button
+                      onClick={startCloudSync}
+                      disabled={syncBusy}
+                      className="w-full rounded-lg bg-sky-700 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-50"
+                    >
+                      {syncBusy ? "Memproses..." : "Buat kode sinkronisasi"}
+                    </button>
+                    <div className="text-center text-xs text-slate-400">atau</div>
+                    <input
+                      value={syncInput}
+                      onChange={(e) => setSyncInput(e.target.value.toUpperCase())}
+                      placeholder="CPNS-ABCD-EFGH-JKLM"
+                      className="w-full rounded border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
+                    />
+                    <button
+                      onClick={connectCloudSync}
+                      disabled={syncBusy || !syncInput.trim()}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      Hubungkan kode
+                    </button>
+                  </div>
+                )}
+                {syncError && (
+                  <p className="mt-3 rounded border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700">{syncError}</p>
+                )}
+                {syncNotice && (
+                  <p className="mt-3 rounded border border-emerald-200 bg-emerald-50 p-2 text-xs text-emerald-700">{syncNotice}</p>
+                )}
+              </section>
+
               <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 className="font-bold mb-2">Deploy</h3>
-                <p className="text-sm text-slate-600">Frontend ini static (React+Vite) sehingga bisa di-host di InfinityFree/Cloudflare Pages. Untuk database Cloudflare D1, sambungkan lewat API (Cloudflare Pages Functions/Workers).</p>
+                <p className="text-sm text-slate-600">Frontend React+Vite berjalan di Cloudflare Pages. Riwayat cloud memakai Cloudflare D1 melalui Pages Functions di folder functions/api.</p>
               </section>
             </div>
           </div>
@@ -455,8 +670,11 @@ export default function App() {
         {mode === MODES.HISTORY && (
           <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold">Riwayat Tryout</h2>
-              <button onClick={() => { localStorage.removeItem('cat_history'); setHistory([]); }} className="text-sm text-rose-600 hover:underline">Hapus riwayat</button>
+              <div>
+                <h2 className="text-xl font-bold">Riwayat Tryout</h2>
+                {syncCode && <p className="text-xs text-slate-500 mt-1">Tersinkron dengan kode {syncCode}</p>}
+              </div>
+              <button onClick={clearHistory} className="text-sm text-rose-600 hover:underline">Hapus riwayat</button>
             </div>
             {history.length === 0 ? (
               <p className="text-slate-600">Belum ada riwayat.</p>

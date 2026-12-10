@@ -1,0 +1,8 @@
+name = "cat-cpns-tryout"
+compatibility_date = "2026-12-10"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cpns-tryout"
+database_id = "e8aab38a-f30c-45f5-a88f-d3797b40e620"

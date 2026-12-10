@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:cloud": "npm run build && wrangler pages dev dist",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name cat-cpns-tryout",
+    "db:schema": "wrangler d1 execute cpns-tryout --remote --file=./schema.sql"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -21,6 +24,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.94.0",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "wrangler": "^4.172.1"
   }
 }
