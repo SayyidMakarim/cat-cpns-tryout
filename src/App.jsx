@@ -1,0 +1,498 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { SKD_META, SKD_QUESTIONS } from "./data/skd";
+import { SKB_PACKS } from "./data/skb";
+import { calcSkdScore, calcSkbScore, clearState, formatTime, loadHistory, loadState, saveHistory, saveState } from "./lib/engine";
+
+const MODES = {
+  HOME: "home",
+  EXAM: "exam",
+  RESULT: "result",
+  HISTORY: "history",
+};
+
+function pickPack(mode, packId) {
+  if (mode === "SKD") {
+    return {
+      kind: "SKD",
+      id: SKD_META.id,
+      name: SKD_META.name,
+      durationMinutes: SKD_META.durationMinutes,
+      sections: SKD_META.sections,
+      questions: SKD_QUESTIONS,
+      passInfo: SKD_META.sections.map((s) => `${s.key} >= ${s.pass}`).join(" · "),
+    };
+  }
+  const p = SKB_PACKS.find((x) => x.id === packId) || SKB_PACKS[0];
+  return {
+    kind: "SKB",
+    id: p.id,
+    name: p.name,
+    bidang: p.bidang,
+    durationMinutes: p.durationMinutes,
+    sections: [{ key: "SKB", name: `SKB - ${p.bidang}`, pass: p.pass }],
+    questions: p.questions,
+    passPercent: p.pass,
+    passInfo: `Nilai minimal ${p.pass}%`,
+    description: p.description,
+  };
+}
+
+function Badge({ children, tone = "slate" }) {
+  const tones = {
+    slate: "bg-slate-100 text-slate-700",
+    green: "bg-emerald-100 text-emerald-700",
+    red: "bg-rose-100 text-rose-700",
+    amber: "bg-amber-100 text-amber-800",
+    blue: "bg-sky-100 text-sky-700",
+  };
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${tones[tone] || tones.slate}`}>{children}</span>;
+}
+
+export default function App() {
+  const [mode, setMode] = useState(MODES.HOME);
+  const [examKind, setExamKind] = useState("SKD"); // SKD | SKB
+  const [skbPackId, setSkbPackId] = useState(SKB_PACKS[0].id);
+  const [pack, setPack] = useState(null);
+  const [idx, setIdx] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const [marked, setMarked] = useState({});
+  const [timeLeft, setTimeLeft] = useState(0);
+  const [result, setResult] = useState(null);
+  const [history, setHistory] = useState(loadHistory());
+  const tickRef = useRef(null);
+
+  // resume
+  useEffect(() => {
+    const s = loadState();
+    if (s && s.mode === MODES.EXAM && s.pack) {
+      setPack(s.pack);
+      setIdx(s.idx || 0);
+      setAnswers(s.answers || {});
+      setMarked(s.marked || {});
+      setTimeLeft(s.timeLeft ?? s.pack.durationMinutes * 60);
+      setMode(MODES.EXAM);
+      setExamKind(s.pack.kind);
+    }
+  }, []);
+
+  // timer
+  useEffect(() => {
+    if (mode !== MODES.EXAM) return;
+    tickRef.current = setInterval(() => {
+      setTimeLeft((t) => {
+        if (t <= 1) {
+          clearInterval(tickRef.current);
+          // auto submit
+          setTimeout(() => handleSubmit(true), 0);
+          return 0;
+        }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(tickRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
+  // persist
+  useEffect(() => {
+    if (mode === MODES.EXAM && pack) {
+      saveState({ mode, pack, idx, answers, marked, timeLeft });
+    }
+  }, [mode, pack, idx, answers, marked, timeLeft]);
+
+  const current = pack?.questions[idx];
+  const total = pack?.questions.length || 0;
+
+  const answeredCount = useMemo(() => Object.keys(answers).filter((k) => answers[k]).length, [answers]);
+
+  function startExam(kind = examKind) {
+    const p = pickPack(kind, skbPackId);
+    setPack(p);
+    setIdx(0);
+    setAnswers({});
+    setMarked({});
+    setTimeLeft(p.durationMinutes * 60);
+    setResult(null);
+    setMode(MODES.EXAM);
+  }
+
+  function selectOption(qid, key) {
+    setAnswers((a) => ({ ...a, [qid]: key }));
+  }
+  function toggleMark(qid) {
+    setMarked((m) => ({ ...m, [qid]: !m[qid] }));
+  }
+  function jump(i) {
+    if (i >= 0 && i < total) setIdx(i);
+  }
+
+  function handleSubmit(auto = false) {
+    if (!pack) return;
+    if (!auto) {
+      const unanswered = total - answeredCount;
+      const ok = window.confirm(`Kumpulkan jawaban sekarang?${unanswered > 0 ? `\nMasih ada ${unanswered} soal belum dijawab.` : ""}`);
+      if (!ok) return;
+    }
+    clearInterval(tickRef.current);
+    let res;
+    if (pack.kind === "SKD") {
+      res = calcSkdScore(pack.questions, answers, pack.sections);
+    } else {
+      res = calcSkbScore(pack.questions, answers, pack.passPercent ?? 60);
+    }
+    const entry = {
+      id: `${Date.now()}`,
+      date: new Date().toISOString(),
+      kind: pack.kind,
+      name: pack.name,
+      durationMinutes: pack.durationMinutes,
+      usedSeconds: pack.durationMinutes * 60 - timeLeft,
+      result: res,
+      totalQuestions: pack.questions.length,
+    };
+    saveHistory(entry);
+    setHistory(loadHistory());
+    setResult(entry);
+    clearState();
+    setMode(MODES.RESULT);
+  }
+
+  function resetAll() {
+    clearState();
+    setPack(null);
+    setAnswers({});
+    setMarked({});
+    setIdx(0);
+    setResult(null);
+    setMode(MODES.HOME);
+  }
+
+  function sectionStats() {
+    if (!pack) return [];
+    const map = {};
+    for (const s of pack.sections) map[s.key] = { key: s.key, name: s.name, total: 0, answered: 0 };
+    for (const q of pack.questions) {
+      if (!map[q.section]) map[q.section] = { key: q.section, name: q.section, total: 0, answered: 0 };
+      map[q.section].total++;
+      if (answers[q.id]) map[q.section].answered++;
+    }
+    return Object.values(map);
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-100 text-slate-800">
+      <header className="bg-[#0f3f66] text-white shadow">
+        <div className="mx-auto max-w-7xl px-4 py-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-full bg-white/15 grid place-items-center font-bold">CAT</div>
+            <div>
+              <div className="text-lg font-bold leading-tight">Simulasi CAT CPNS</div>
+              <div className="text-xs text-sky-100">SKD + SKB • Mode Tryout • Demo</div>
+            </div>
+          </div>
+          <nav className="flex flex-wrap gap-2 text-sm">
+            <button onClick={() => setMode(MODES.HOME)} className={`px-3 py-1.5 rounded ${mode===MODES.HOME? 'bg-white text-[#0f3f66]':'bg-white/10 hover:bg-white/20'}`}>Beranda</button>
+            <button onClick={() => { setHistory(loadHistory()); setMode(MODES.HISTORY); }} className={`px-3 py-1.5 rounded ${mode===MODES.HISTORY? 'bg-white text-[#0f3f66]':'bg-white/10 hover:bg-white/20'}`}>Riwayat</button>
+            {mode===MODES.EXAM && <button onClick={() => handleSubmit(false)} className="px-3 py-1.5 rounded bg-emerald-500 hover:bg-emerald-600 text-white font-semibold">Kumpulkan</button>}
+          </nav>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 py-6">
+        {mode === MODES.HOME && (
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="lg:col-span-2 space-y-6">
+              <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                <h1 className="text-2xl font-bold text-slate-900">Tryout Simulasi CAT CPNS</h1>
+                <p className="mt-2 text-slate-600">Latihan SKD (TWK, TIU, TKP) dan SKB dengan tampilan ala CAT: timer, navigasi nomor soal, penandaan ragu-ragu, dan penilaian otomatis.</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Badge tone="blue">SKD + SKB</Badge>
+                  <Badge tone="green">Penilaian otomatis</Badge>
+                  <Badge tone="amber">Timer & navigasi soal</Badge>
+                  <Badge tone="slate">Demo (bukan soal resmi)</Badge>
+                </div>
+              </section>
+
+              <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                <h2 className="text-lg font-bold mb-4">Mulai Simulasi</h2>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className={`rounded-lg border p-4 ${examKind==='SKD'?'border-sky-500 ring-2 ring-sky-100':'border-slate-200'}`}>
+                    <label className="flex items-start gap-3 cursor-pointer">
+                      <input type="radio" name="kind" checked={examKind==='SKD'} onChange={()=>setExamKind('SKD')} className="mt-1"/>
+                      <div>
+                        <div className="font-semibold">SKD (Seleksi Kompetensi Dasar)</div>
+                        <div className="text-sm text-slate-600 mt-1">TWK {SKD_QUESTIONS.filter(q=>q.section==='TWK').length} · TIU {SKD_QUESTIONS.filter(q=>q.section==='TIU').length} · TKP {SKD_QUESTIONS.filter(q=>q.section==='TKP').length} soal</div>
+                        <div className="text-xs text-slate-500 mt-1">Durasi {SKD_META.durationMinutes} menit · Passing grade: TWK 65, TIU 80, TKP 166</div>
+                      </div>
+                    </label>
+                  </div>
+                  <div className={`rounded-lg border p-4 ${examKind==='SKB'?'border-sky-500 ring-2 ring-sky-100':'border-slate-200'}`}>
+                    <label className="flex items-start gap-3 cursor-pointer">
+                      <input type="radio" name="kind" checked={examKind==='SKB'} onChange={()=>setExamKind('SKB')} className="mt-1"/>
+                      <div className="w-full">
+                        <div className="font-semibold">SKB (Seleksi Kompetensi Bidang)</div>
+                        <div className="text-sm text-slate-600 mt-1">Pilih paket bidang:</div>
+                        <select value={skbPackId} onChange={(e)=>setSkbPackId(e.target.value)} className="mt-2 w-full rounded border border-slate-300 px-3 py-2 text-sm">
+                          {SKB_PACKS.map(p => <option key={p.id} value={p.id}>{p.name} ({p.questions.length} soal)</option>)}
+                        </select>
+                        <div className="text-xs text-slate-500 mt-1">Durasi & ambang batas bisa diatur per paket.</div>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <button onClick={()=>startExam(examKind)} className="rounded-lg bg-sky-700 px-5 py-2.5 text-white font-semibold hover:bg-sky-800">Mulai Tryout</button>
+                  <button onClick={resetAll} className="rounded-lg border border-slate-300 px-5 py-2.5 text-slate-700 hover:bg-slate-50">Reset sesi</button>
+                </div>
+                <p className="mt-4 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-3">
+                  Catatan penting: paket ini berisi <b>soal demo/contoh</b> untuk simulasi tampilan dan mekanisme CAT. <b>Bukan soal resmi BKN</b> dan bukan bocoran soal ujian. Silakan tambah/impor soal sendiri sesuai kebutuhan belajar.
+                </p>
+              </section>
+            </div>
+
+            <div className="space-y-6">
+              <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 className="font-bold mb-3">Fitur</h3>
+                <ul className="text-sm text-slate-700 space-y-2 list-disc pl-5">
+                  <li>Timer hitung mundur otomatis</li>
+                  <li>Navigasi nomor soal + status (terjawab/ragu-ragu/belum)</li>
+                  <li>Penilaian otomatis SKD (TWK/TIU/TKP) & SKB</li>
+                  <li>Ringkasan hasil & review pembahasan</li>
+                  <li>Riwayat tryout tersimpan di perangkat</li>
+                  <li>Struktur data siap disambung API/Cloudflare D1</li>
+                </ul>
+              </section>
+              <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 className="font-bold mb-2">Deploy</h3>
+                <p className="text-sm text-slate-600">Frontend ini static (React+Vite) sehingga bisa di-host di InfinityFree/Cloudflare Pages. Untuk database Cloudflare D1, sambungkan lewat API (Cloudflare Pages Functions/Workers).</p>
+              </section>
+            </div>
+          </div>
+        )}
+
+        {mode === MODES.EXAM && pack && current && (
+          <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+            <section className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+              <div className="bg-slate-800 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm text-slate-300">{pack.name}</div>
+                  <div className="font-semibold">Soal No. {idx + 1} <span className="text-slate-300 font-normal">/ {total}</span></div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className={`px-3 py-1.5 rounded font-mono font-bold ${timeLeft < 300 ? 'bg-rose-600' : 'bg-emerald-600'}`}>Sisa Waktu: {formatTime(timeLeft)}</div>
+                </div>
+              </div>
+
+              <div className="p-5">
+                <div className="flex flex-wrap gap-2 mb-4">
+                  <Badge tone="blue">{current.section}</Badge>
+                  {marked[current.id] && <Badge tone="amber">Ragu-ragu</Badge>}
+                  {answers[current.id] && <Badge tone="green">Terjawab</Badge>}
+                </div>
+                <div className="text-base leading-relaxed text-slate-900 whitespace-pre-wrap">{current.question}</div>
+
+                <div className="mt-5 space-y-3">
+                  {current.options.map((opt) => {
+                    const selected = answers[current.id] === opt.key;
+                    return (
+                      <label key={opt.key} className={`flex gap-3 items-start rounded-lg border p-3 cursor-pointer transition ${selected ? 'border-sky-500 bg-sky-50' : 'border-slate-200 hover:bg-slate-50'}`}>
+                        <input type="radio" name={`q-${current.id}`} checked={selected} onChange={() => selectOption(current.id, opt.key)} className="mt-1" />
+                        <div>
+                          <span className="font-semibold mr-2">{opt.key}.</span>
+                          <span>{opt.text}</span>
+                          {current.section === "TKP" && typeof opt.score === 'number' && <span className="ml-2 text-xs text-slate-400">(skor {opt.score})</span>}
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="px-5 py-4 border-t bg-slate-50 flex flex-wrap gap-2 justify-between">
+                <div className="flex gap-2">
+                  <button onClick={() => jump(idx - 1)} disabled={idx===0} className="px-4 py-2 rounded border border-slate-300 bg-white disabled:opacity-50">Sebelumnya</button>
+                  <button onClick={() => toggleMark(current.id)} className={`px-4 py-2 rounded border ${marked[current.id] ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-white border-slate-300'}`}>{marked[current.id] ? 'Tandai: Ragu-ragu' : 'Tandai Ragu-ragu'}</button>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => { setAnswers(a => { const n={...a}; delete n[current.id]; return n; }); }} className="px-4 py-2 rounded border border-slate-300 bg-white">Hapus Jawaban</button>
+                  <button onClick={() => jump(idx + 1)} disabled={idx===total-1} className="px-4 py-2 rounded bg-sky-700 text-white disabled:opacity-50">Berikutnya</button>
+                </div>
+              </div>
+            </section>
+
+            <aside className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 h-fit sticky top-4">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-bold">Navigasi Soal</h3>
+                <span className="text-xs text-slate-500">{answeredCount}/{total} terjawab</span>
+              </div>
+              <div className="grid grid-cols-5 gap-2">
+                {pack.questions.map((q, i) => {
+                  const ans = !!answers[q.id];
+                  const mark = !!marked[q.id];
+                  const active = i === idx;
+                  let cls = "bg-slate-100 text-slate-700 border-slate-200";
+                  if (ans) cls = "bg-emerald-600 text-white border-emerald-600";
+                  if (mark) cls = "bg-amber-400 text-slate-900 border-amber-400";
+                  if (active) cls += " ring-2 ring-sky-500 ring-offset-1";
+                  return (
+                    <button key={q.id} onClick={() => jump(i)} className={`h-9 rounded border text-sm font-semibold ${cls}`} title={`${q.section} - ${i+1}`}>
+                      {i + 1}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-4 space-y-2 text-xs text-slate-600">
+                <div className="flex items-center gap-2"><span className="w-4 h-4 rounded bg-emerald-600 inline-block"></span>Sudah dijawab</div>
+                <div className="flex items-center gap-2"><span className="w-4 h-4 rounded bg-amber-400 inline-block"></span>Ragu-ragu</div>
+                <div className="flex items-center gap-2"><span className="w-4 h-4 rounded bg-slate-100 border inline-block"></span>Belum dijawab</div>
+              </div>
+              <div className="mt-4 border-t pt-4 space-y-2">
+                {sectionStats().map(s => (
+                  <div key={s.key} className="flex justify-between text-sm">
+                    <span className="text-slate-600">{s.key}</span>
+                    <span className="font-medium">{s.answered}/{s.total}</span>
+                  </div>
+                ))}
+              </div>
+              <button onClick={() => handleSubmit(false)} className="mt-4 w-full rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5">Kumpulkan Jawaban</button>
+            </aside>
+          </div>
+        )}
+
+        {mode === MODES.RESULT && result && (
+          <div className="space-y-6">
+            <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold">Hasil Tryout</h2>
+                  <p className="text-slate-600">{result.name}</p>
+                  <p className="text-sm text-slate-500 mt-1">Dikerjakan: {new Date(result.date).toLocaleString('id-ID')} · Durasi pakai: {formatTime(result.usedSeconds)}</p>
+                </div>
+                <div>
+                  {result.kind === 'SKD' ? (
+                    <div className={`px-4 py-2 rounded-lg font-bold ${result.result.pass ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                      {result.result.pass ? 'LULUS PASSING GRADE (Demo)' : 'BELUM LULUS PASSING GRADE (Demo)'}
+                    </div>
+                  ) : (
+                    <div className={`px-4 py-2 rounded-lg font-bold ${result.result.pass ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                      {result.result.pass ? `LULUS (>= ${result.result.passPercent}%)` : `BELUM LULUS (< ${result.result.passPercent}%)`}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {result.kind === 'SKD' ? (
+                <div className="mt-6 grid gap-4 md:grid-cols-4">
+                  {Object.entries(result.result.bySection).map(([k,v]) => (
+                    <div key={k} className="rounded-lg border border-slate-200 p-4 bg-slate-50">
+                      <div className="text-sm text-slate-500 font-semibold">{k}</div>
+                      <div className="text-3xl font-bold mt-1">{v.score}</div>
+                      <div className="text-xs text-slate-500 mt-1">Ambang batas: {v.pass}</div>
+                      <div className={`mt-2 text-sm font-semibold ${v.score >= v.pass ? 'text-emerald-700' : 'text-rose-700'}`}>{v.score >= v.pass ? 'Lulus' : 'Belum'}</div>
+                      <div className="text-xs text-slate-500 mt-2">B:{v.correct} S:{v.wrong} K:{v.blank}</div>
+                    </div>
+                  ))}
+                  <div className="rounded-lg border border-sky-200 p-4 bg-sky-50">
+                    <div className="text-sm text-sky-700 font-semibold">TOTAL SKD</div>
+                    <div className="text-3xl font-bold mt-1 text-sky-900">{result.result.totalScore}</div>
+                    <div className="text-xs text-slate-500 mt-1">Maks (demo ini): {pack?.kind==='SKD' ? '' : ''} tergantung jumlah soal</div>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-6 grid gap-4 md:grid-cols-4">
+                  <div className="rounded-lg border border-slate-200 p-4 bg-slate-50"><div className="text-sm text-slate-500">Skor</div><div className="text-3xl font-bold">{result.result.score}</div></div>
+                  <div className="rounded-lg border border-slate-200 p-4 bg-slate-50"><div className="text-sm text-slate-500">Benar</div><div className="text-3xl font-bold text-emerald-700">{result.result.correct}</div></div>
+                  <div className="rounded-lg border border-slate-200 p-4 bg-slate-50"><div className="text-sm text-slate-500">Salah</div><div className="text-3xl font-bold text-rose-700">{result.result.wrong}</div></div>
+                  <div className="rounded-lg border border-slate-200 p-4 bg-slate-50"><div className="text-sm text-slate-500">Kosong</div><div className="text-3xl font-bold">{result.result.blank}</div></div>
+                </div>
+              )}
+
+              <div className="mt-6 flex flex-wrap gap-3">
+                <button onClick={() => startExam(result.kind)} className="rounded-lg bg-sky-700 px-5 py-2.5 text-white font-semibold hover:bg-sky-800">Ulangi Tryout</button>
+                <button onClick={resetAll} className="rounded-lg border border-slate-300 px-5 py-2.5 hover:bg-slate-50">Kembali ke Beranda</button>
+              </div>
+            </section>
+
+            <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+              <h3 className="text-lg font-bold mb-4">Review Jawaban & Pembahasan</h3>
+              <div className="space-y-4">
+                {pack?.questions.map((q, i) => {
+                  const user = answers[q.id];
+                  const isTkp = q.section === 'TKP';
+                  const correct = isTkp ? null : q.answer;
+                  const ok = isTkp ? ( (q.options.find(o=>o.key===user)?.score ?? 0) >= 4 ) : user === correct;
+                  return (
+                    <div key={q.id} className="border border-slate-200 rounded-lg p-4">
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
+                        <span className="text-sm font-semibold text-slate-500">No. {i+1}</span>
+                        <Badge tone="blue">{q.section}</Badge>
+                        {user ? <Badge tone={ok ? 'green':'red'}>{isTkp ? `Skor ${q.options.find(o=>o.key===user)?.score ?? 0}` : (ok ? 'Benar' : 'Salah')}</Badge> : <Badge tone="amber">Kosong</Badge>}
+                      </div>
+                      <div className="font-medium text-slate-900 mb-2">{q.question}</div>
+                      <div className="text-sm text-slate-700 space-y-1">
+                        {q.options.map(o => {
+                          const isUser = user === o.key;
+                          const isAns = !isTkp && correct === o.key;
+                          return (
+                            <div key={o.key} className={`px-2 py-1 rounded ${isAns ? 'bg-emerald-50 text-emerald-800 font-semibold' : ''} ${isUser && !isAns ? 'bg-rose-50 text-rose-800' : ''}`}>
+                              <span className="font-semibold mr-2">{o.key}.</span>{o.text}
+                              {isAns ? <span className="ml-2 text-xs">(Kunci)</span> : ''}
+                              {isUser ? <span className="ml-2 text-xs">(Jawaban kamu)</span> : ''}
+                              {isTkp && typeof o.score === 'number' ? <span className="ml-2 text-xs text-slate-500">[skor {o.score}]</span> : ''}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      {q.explanation && <div className="mt-3 text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded p-3"><span className="font-semibold">Pembahasan: </span>{q.explanation}</div>}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {mode === MODES.HISTORY && (
+          <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold">Riwayat Tryout</h2>
+              <button onClick={() => { localStorage.removeItem('cat_history'); setHistory([]); }} className="text-sm text-rose-600 hover:underline">Hapus riwayat</button>
+            </div>
+            {history.length === 0 ? (
+              <p className="text-slate-600">Belum ada riwayat.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead>
+                    <tr className="bg-slate-100 text-slate-700">
+                      <th className="text-left p-3">Waktu</th>
+                      <th className="text-left p-3">Jenis</th>
+                      <th className="text-left p-3">Paket</th>
+                      <th className="text-left p-3">Skor</th>
+                      <th className="text-left p-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {history.map(h => (
+                      <tr key={h.id} className="border-t">
+                        <td className="p-3">{new Date(h.date).toLocaleString('id-ID')}</td>
+                        <td className="p-3">{h.kind}</td>
+                        <td className="p-3">{h.name}</td>
+                        <td className="p-3 font-semibold">{h.kind==='SKD' ? h.result.totalScore : h.result.score}</td>
+                        <td className="p-3">{h.result.pass ? <span className="text-emerald-700 font-semibold">Lulus</span> : <span className="text-rose-700 font-semibold">Belum</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+      </main>
+
+      <footer className="py-6 text-center text-xs text-slate-500">
+        © 2026 Simulasi CAT CPNS (Demo) • Bukan aplikasi resmi BKN • Soal demo untuk latihan.
+      </footer>
+    </div>
+  );
+}

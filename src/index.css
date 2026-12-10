@@ -1,0 +1,13 @@
+﻿@import "tailwindcss";
+
+:root {
+  --bg: #f4f7fb;
+  --ink: #162033;
+  --brand: #0f5ea8;
+  --brand-2: #0b7a5a;
+  --warn: #c97a00;
+  --danger: #c0392b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--ink); }
+button { cursor: pointer; }
