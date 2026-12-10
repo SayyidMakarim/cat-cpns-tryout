@@ -16,10 +16,11 @@ Web app demo untuk tryout/simulasi CAT CPNS dengan hosting **Cloudflare Pages + 
   - SKB: skor persen berdasarkan jawaban benar
 - Review jawaban + pembahasan
 - Riwayat tryout tersimpan di perangkat (localStorage)
-- **Sinkronisasi riwayat otomatis ke Cloudflare D1**
-  - Kode sinkronisasi dibuat otomatis saat tryout pertama selesai; tidak perlu klik tombol
-  - Kode (mis. `CPNS-ABCD-EFGH-JKLM`) ditampilkan untuk membuka riwayat yang sama di perangkat lain
-  - Tanpa login/email; kode berlaku sebagai kunci akses, jadi jangan dibagikan
+- **Akun + sinkronisasi riwayat otomatis ke Cloudflare D1**
+  - Daftar/Masuk dengan **username + password** (tanpa email) agar riwayat otomatis tersimpan ke akun
+  - Kode pemulihan diberikan sekali saat daftar (simpan untuk reset password)
+  - Kode sinkronisasi lama (tanpa akun) masih didukung sebagai fallback
+  - Tanpa login pun, tryout tetap jalan dan riwayat tetap tersimpan di perangkat
 
 ## Penting (disclaimer)
 - Ini **bukan aplikasi resmi BKN**.
@@ -76,13 +77,18 @@ Semua endpoint ada di `functions/api/`:
 | Method | Endpoint | Fungsi |
 | --- | --- | --- |
 | GET | `/api/health` | Cek koneksi D1 |
-| POST | `/api/sync/new` | Buat kode sinkronisasi baru |
-| POST | `/api/sync/attach` | Validasi kode sinkronisasi |
-| GET | `/api/history?code=...` | Ambil riwayat milik kode |
-| POST | `/api/history` | Simpan satu hasil tryout (`{ code, entry }`) |
-| DELETE | `/api/history?code=...` | Hapus semua riwayat milik kode |
+| POST | `/api/auth/register` | Daftar akun (username+password) |
+| POST | `/api/auth/login` | Masuk |
+| POST | `/api/auth/logout` | Keluar |
+| GET | `/api/auth/me` | Cek sesi aktif |
+| POST | `/api/auth/recover` | Reset password dengan kode pemulihan |
+| GET | `/api/history` | Ambil riwayat akun (atau `?code=` legacy) |
+| POST | `/api/history` | Simpan hasil tryout |
+| DELETE | `/api/history` | Hapus riwayat akun (atau `?code=` legacy) |
+| POST | `/api/sync/new` | (Legacy) Buat kode sinkronisasi |
+| POST | `/api/sync/attach` | (Legacy) Validasi kode sinkronisasi |
 
-Catatan keamanan: kode sinkronisasi bersifat rahasia (seperti password). Siapa pun yang punya kode bisa membaca/menghapus riwayat tersebut.
+Catatan keamanan: password di-hash (PBKDF2) dan sesi memakai cookie HttpOnly. Kode pemulihan hanya ditampilkan sekali saat daftar.
 
 ## Struktur data soal
 - SKD: `src/data/skd.js` (`SKD_META`, `SKD_QUESTIONS`)

@@ -13,6 +13,8 @@ import {
   saveCloudEntry,
   saveSyncCode,
 } from "./lib/cloud";
+import { deleteAccountHistory, getAccountHistory, getMe, logout, saveAccountEntry } from "./lib/auth";
+import AuthPanel from "./components/AuthPanel";
 
 const MODES = {
   HOME: "home",
@@ -77,6 +79,9 @@ export default function App() {
   const [syncBusy, setSyncBusy] = useState(false);
   const [syncError, setSyncError] = useState("");
   const [syncNotice, setSyncNotice] = useState("");
+  const [user, setUser] = useState(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authTab, setAuthTab] = useState("login");
   const tickRef = useRef(null);
   const syncBusyRef = useRef(false);
 
@@ -94,7 +99,7 @@ export default function App() {
     }
   }, []);
 
-  // Deteksi Cloudflare D1 dan pulihkan kode sinkronisasi tersimpan.
+  // Deteksi Cloudflare D1, cek sesi login, lalu pulihkan kode sinkronisasi tersimpan.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -103,6 +108,16 @@ export default function App() {
       setCloudReady(available);
       setCloudChecked(true);
       if (!available) return;
+
+      const me = await getMe().catch(() => null);
+      if (cancelled) return;
+      if (me) {
+        setUser(me);
+        const entries = await getAccountHistory().catch(() => null);
+        if (cancelled) return;
+        setHistory(entries && entries.length ? entries : loadHistory());
+        return;
+      }
 
       const saved = getSavedSyncCode();
       if (!saved) return;
@@ -229,7 +244,18 @@ export default function App() {
     clearState();
     setMode(MODES.RESULT);
 
-    if (syncCode) {
+    if (user) {
+      try {
+        await saveAccountEntry(entry);
+        const entries = await getAccountHistory();
+        setHistory(entries);
+        setSyncError("");
+        setSyncNotice("Tryout tersimpan ke akun.");
+      } catch (err) {
+        setSyncError(`Gagal menyimpan ke akun: ${err.message}`);
+        setHistory(loadHistory());
+      }
+    } else if (syncCode) {
       try {
         await saveCloudEntry(syncCode, entry);
         const entries = await getCloudHistory(syncCode);
@@ -340,8 +366,72 @@ export default function App() {
     }
   }
 
+  async function handleAuthenticated(nextUser) {
+    setAuthOpen(false);
+    setUser(nextUser);
+    setSyncError("");
+    setSyncNotice("");
+
+    // Gabungkan riwayat kode sinkronisasi lama, dan riwayat perangkat bila akun masih kosong.
+    try {
+      const existing = await getAccountHistory().catch(() => []);
+      const saved = getSavedSyncCode();
+      let cloudEntries = [];
+      if (saved) {
+        try {
+          cloudEntries = await getCloudHistory(saved);
+        } catch {
+          cloudEntries = [];
+        }
+      }
+      const device = existing.length === 0 ? loadHistory() : [];
+      const all = [...cloudEntries].reverse().concat([...device].reverse());
+      for (const item of all) {
+        try {
+          await saveAccountEntry(item);
+        } catch {
+          /* lewati entri yang gagal */
+        }
+      }
+      if (saved) {
+        clearSavedSyncCode();
+        setSyncCode("");
+      }
+      const entries = await getAccountHistory();
+      setHistory(entries.length ? entries : loadHistory());
+      setSyncNotice(
+        all.length > 0
+          ? "Akun terhubung. Riwayat lama sudah dipindahkan ke akun ini."
+          : "Akun terhubung. Tryout berikutnya otomatis tersimpan."
+      );
+    } catch (err) {
+      setHistory(loadHistory());
+      setSyncError(`Gagal memuat riwayat akun: ${err.message}`);
+    }
+  }
+
+  async function handleLogout() {
+    try {
+      await logout();
+    } catch {
+      /* tetap keluar di sisi aplikasi */
+    }
+    setUser(null);
+    setSyncCode("");
+    setSyncError("");
+    setSyncNotice("Kamu sudah keluar. Riwayat perangkat tetap tersimpan.");
+    setHistory(loadHistory());
+  }
+
   async function clearHistory() {
-    if (syncCode) {
+    if (user) {
+      try {
+        await deleteAccountHistory();
+      } catch (err) {
+        setSyncError(`Gagal menghapus riwayat akun: ${err.message}`);
+        return;
+      }
+    } else if (syncCode) {
       try {
         await deleteCloudHistory(syncCode);
       } catch (err) {
@@ -352,6 +442,19 @@ export default function App() {
     localStorage.removeItem("cat_history");
     setHistory([]);
     setSyncNotice("Riwayat dihapus.");
+  }
+
+  async function openHistory() {
+    setMode(MODES.HISTORY);
+    if (user) {
+      try {
+        setHistory(await getAccountHistory());
+      } catch {
+        setHistory(loadHistory());
+      }
+    } else {
+      setHistory(loadHistory());
+    }
   }
 
   function sectionStats() {
@@ -381,7 +484,15 @@ export default function App() {
           </div>
           <nav className="flex flex-wrap gap-2 text-sm">
             <button onClick={() => setMode(MODES.HOME)} className={`px-3 py-1.5 rounded ${mode===MODES.HOME? 'bg-white text-[#0f3f66]':'bg-white/10 hover:bg-white/20'}`}>Beranda</button>
-            <button onClick={() => { setHistory(loadHistory()); setMode(MODES.HISTORY); }} className={`px-3 py-1.5 rounded ${mode===MODES.HISTORY? 'bg-white text-[#0f3f66]':'bg-white/10 hover:bg-white/20'}`}>Riwayat</button>
+            <button onClick={openHistory} className={`px-3 py-1.5 rounded ${mode===MODES.HISTORY? 'bg-white text-[#0f3f66]':'bg-white/10 hover:bg-white/20'}`}>Riwayat</button>
+            {cloudReady && (user ? (
+              <span className="flex items-center gap-2 rounded bg-white/10 px-3 py-1.5">
+                <span className="max-w-[140px] truncate font-semibold">{user.username}</span>
+                <button onClick={handleLogout} className="text-xs underline decoration-white/50 hover:decoration-white">Keluar</button>
+              </span>
+            ) : (
+              <button onClick={() => { setAuthTab("login"); setAuthOpen(true); }} className="px-3 py-1.5 rounded bg-sky-500 hover:bg-sky-400 font-semibold">Masuk</button>
+            ))}
             {mode===MODES.EXAM && <button onClick={() => handleSubmit(false)} className="px-3 py-1.5 rounded bg-emerald-500 hover:bg-emerald-600 text-white font-semibold">Kumpulkan</button>}
           </nav>
         </div>
@@ -453,62 +564,101 @@ export default function App() {
               </section>
 
               <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                <h3 className="font-bold mb-2">Sinkronisasi Cloud</h3>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="font-bold">Akun & Riwayat Cloud</h3>
+                  {user && <Badge tone="green">Masuk</Badge>}
+                </div>
                 {!cloudChecked ? (
                   <p className="text-sm text-slate-600">Memeriksa koneksi Cloudflare...</p>
                 ) : !cloudReady ? (
                   <p className="text-sm text-slate-600">
-                    Cloud sync tidak aktif di host ini. Riwayat tetap disimpan di perangkat.
+                    Cloud tidak aktif di host ini. Riwayat tetap disimpan di perangkat.
                   </p>
-                ) : syncCode ? (
+                ) : user ? (
                   <div className="space-y-3">
                     <p className="text-sm text-slate-600">
-                      Riwayat tersimpan di Cloudflare D1. Masukkan kode ini di perangkat lain:
+                      Masuk sebagai <b>{user.username}</b>. Setiap tryout langsung tersimpan ke akun, otomatis
+                      di semua perangkat.
                     </p>
-                    <div className="rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 font-mono text-sm font-bold tracking-wide text-slate-900 break-all">
-                      {syncCode}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={copySyncCode}
-                        className="rounded-lg bg-sky-700 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-800"
-                      >
-                        Salin kode
-                      </button>
-                      <button
-                        onClick={disconnectCloud}
-                        className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
-                      >
-                        Putuskan
-                      </button>
-                    </div>
+                    <button
+                      onClick={handleLogout}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      Keluar dari akun
+                    </button>
                   </div>
                 ) : (
                   <div className="space-y-3">
                     <p className="text-sm text-slate-600">
-                      Sinkronisasi otomatis aktif. Riwayat langsung tersimpan ke Cloudflare D1 setelah tryout pertama selesai, tanpa perlu klik apa pun.
+                      Masuk agar riwayat otomatis tersimpan ke akun dan bisa dibuka dari perangkat lain.
+                      Tanpa akun, riwayat tetap tersimpan di perangkat ini.
                     </p>
-                    <button
-                      onClick={startCloudSync}
-                      disabled={syncBusy}
-                      className="w-full rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-800 hover:bg-sky-100 disabled:opacity-50"
-                    >
-                      {syncBusy ? "Memproses..." : "Sinkronkan riwayat sekarang"}
-                    </button>
-                    <div className="text-center text-xs text-slate-400">atau buka di perangkat lain</div>
-                    <input
-                      value={syncInput}
-                      onChange={(e) => setSyncInput(e.target.value.toUpperCase())}
-                      placeholder="CPNS-ABCD-EFGH-JKLM"
-                      className="w-full rounded border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
-                    />
-                    <button
-                      onClick={connectCloudSync}
-                      disabled={syncBusy || !syncInput.trim()}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                    >
-                      Hubungkan kode
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => { setAuthTab("login"); setAuthOpen(true); }}
+                        className="flex-1 rounded-lg bg-sky-700 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-800"
+                      >
+                        Masuk
+                      </button>
+                      <button
+                        onClick={() => { setAuthTab("register"); setAuthOpen(true); }}
+                        className="flex-1 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-800 hover:bg-sky-100"
+                      >
+                        Daftar
+                      </button>
+                    </div>
+                    <details className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                      <summary className="cursor-pointer text-xs font-semibold text-slate-600">
+                        Pakai kode sinkronisasi lama
+                      </summary>
+                      <div className="mt-3 space-y-2">
+                        {syncCode ? (
+                          <>
+                            <div className="break-all rounded bg-white border border-slate-200 px-3 py-2 font-mono text-sm font-bold tracking-wide text-slate-900">
+                              {syncCode}
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                onClick={copySyncCode}
+                                className="rounded-lg bg-sky-700 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-800"
+                              >
+                                Salin kode
+                              </button>
+                              <button
+                                onClick={disconnectCloud}
+                                className="rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                              >
+                                Putuskan
+                              </button>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              onClick={startCloudSync}
+                              disabled={syncBusy}
+                              className="w-full rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-50 disabled:opacity-50"
+                            >
+                              {syncBusy ? "Memproses..." : "Buat kode sinkronisasi"}
+                            </button>
+                            <div className="text-center text-xs text-slate-400">atau buka di perangkat lain</div>
+                            <input
+                              value={syncInput}
+                              onChange={(e) => setSyncInput(e.target.value.toUpperCase())}
+                              placeholder="CPNS-ABCD-EFGH-JKLM"
+                              className="w-full rounded border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
+                            />
+                            <button
+                              onClick={connectCloudSync}
+                              disabled={syncBusy || !syncInput.trim()}
+                              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                            >
+                              Hubungkan kode
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </details>
                   </div>
                 )}
                 {syncError && (
@@ -713,7 +863,11 @@ export default function App() {
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-xl font-bold">Riwayat Tryout</h2>
-                {syncCode && <p className="text-xs text-slate-500 mt-1">Tersinkron dengan kode {syncCode}</p>}
+                {user ? (
+                  <p className="text-xs text-slate-500 mt-1">Tersimpan di akun {user.username}</p>
+                ) : syncCode ? (
+                  <p className="text-xs text-slate-500 mt-1">Tersinkron dengan kode {syncCode}</p>
+                ) : null}
               </div>
               <button onClick={clearHistory} className="text-sm text-rose-600 hover:underline">Hapus riwayat</button>
             </div>
@@ -748,6 +902,14 @@ export default function App() {
           </section>
         )}
       </main>
+
+      {authOpen && (
+        <AuthPanel
+          initialTab={authTab}
+          onClose={() => setAuthOpen(false)}
+          onAuthenticated={handleAuthenticated}
+        />
+      )}
 
       <footer className="py-6 text-center text-xs text-slate-500">
         © 2026 Simulasi CAT CPNS • Bukan aplikasi resmi BKN • Soal latihan sesuai kisi-kisi.
