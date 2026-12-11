@@ -155,12 +155,12 @@ export const SKD_QUESTIONS = [
   { id:"TIU-16", section:"TIU", question:"Deret: 1, 3, 6, 10, 15, ... Angka berikutnya adalah ...", options:[
     {key:"A",text:"18"},{key:"B",text:"21"},{key:"C",text:"24"},{key:"D",text:"25"},{key:"E",text:"28"}],
     answer:"B", explanation:"Selisih +2, +3, +4, +5, lalu +6 sehingga 15 + 6 = 21."},
-  { id:"TIU-17", section:"TIU", question:"Hasil dari 15% dari 240 adalah ...", options:[
+  { id:"TIU-17", section:"TIU", question:"Di sebuah kantor, 15% dari 240 pegawai mengikuti pelatihan daring. Jumlah pegawai yang mengikuti pelatihan adalah ... orang.", options:[
     {key:"A",text:"24"},{key:"B",text:"30"},{key:"C",text:"36"},{key:"D",text:"42"},{key:"E",text:"48"}],
-    answer:"C", explanation:"15/100 x 240 = 36."},
-  { id:"TIU-18", section:"TIU", question:"Jika 3x + 7 = 25, maka nilai x adalah ...", options:[
-    {key:"A",text:"4"},{key:"B",text:"5"},{key:"C",text:"6"},{key:"D",text:"7"},{key:"E",text:"8"}],
-    answer:"C", explanation:"3x = 18 sehingga x = 6."},
+    answer:"C", explanation:"15/100 x 240 = 36 pegawai."},
+  { id:"TIU-18", section:"TIU", question:"Pak Budi membeli 3 kotak susu dengan uang Rp100.000 dan menerima kembalian Rp25.000. Jika harga tiap kotak susu sama, harga 1 kotak susu adalah ...", options:[
+    {key:"A",text:"Rp20.000"},{key:"B",text:"Rp22.000"},{key:"C",text:"Rp25.000"},{key:"D",text:"Rp28.000"},{key:"E",text:"Rp30.000"}],
+    answer:"C", explanation:"Harga 3 kotak = 100.000 - 25.000 = 75.000, jadi 1 kotak = 25.000."},
   { id:"TIU-19", section:"TIU", question:"Sebuah pekerjaan dapat diselesaikan 6 orang dalam 10 hari. Jika dikerjakan 4 orang, waktu yang dibutuhkan adalah ...", options:[
     {key:"A",text:"12 hari"},{key:"B",text:"13 hari"},{key:"C",text:"15 hari"},{key:"D",text:"16 hari"},{key:"E",text:"18 hari"}],
     answer:"C", explanation:"Perbandingan berbalik nilai: 6 x 10 = 4 x t sehingga t = 15 hari."},
@@ -170,21 +170,21 @@ export const SKD_QUESTIONS = [
   { id:"TIU-21", section:"TIU", question:"Perbandingan dua bilangan adalah 3 : 5. Jika jumlahnya 64, bilangan terbesar adalah ...", options:[
     {key:"A",text:"24"},{key:"B",text:"32"},{key:"C",text:"36"},{key:"D",text:"40"},{key:"E",text:"44"}],
     answer:"D", explanation:"Total 8 bagian, 1 bagian = 8. Bilangan terbesar = 5 x 8 = 40."},
-  { id:"TIU-22", section:"TIU", question:"Rata-rata dari 8, 10, 12, 14, 16 adalah ...", options:[
+  { id:"TIU-22", section:"TIU", question:"Nilai lima siswa dalam sebuah tes adalah 8, 10, 12, 14, dan 16. Rata-rata nilai kelima siswa tersebut adalah ...", options:[
     {key:"A",text:"10"},{key:"B",text:"11"},{key:"C",text:"12"},{key:"D",text:"13"},{key:"E",text:"14"}],
     answer:"C", explanation:"(8+10+12+14+16)/5 = 60/5 = 12."},
   { id:"TIU-23", section:"TIU", question:"Sebuah barang dibeli Rp200.000 dan dijual Rp250.000. Persentase keuntungannya adalah ...", options:[
     {key:"A",text:"20%"},{key:"B",text:"25%"},{key:"C",text:"30%"},{key:"D",text:"35%"},{key:"E",text:"40%"}],
     answer:"B", explanation:"Untung 50.000 dari 200.000 = 25%."},
-  { id:"TIU-24", section:"TIU", question:"Hasil dari 2/3 + 3/4 adalah ...", options:[
+  { id:"TIU-24", section:"TIU", question:"Ibu memiliki 2/3 kg gula. Ia kemudian membeli lagi 3/4 kg gula. Berat gula Ibu sekarang adalah ... kg.", options:[
     {key:"A",text:"5/7"},{key:"B",text:"6/7"},{key:"C",text:"15/12"},{key:"D",text:"17/12"},{key:"E",text:"19/12"}],
-    answer:"D", explanation:"2/3 = 8/12 dan 3/4 = 9/12, jumlahnya 17/12."},
+    answer:"D", explanation:"2/3 = 8/12 dan 3/4 = 9/12, jumlahnya 17/12 kg."},
   { id:"TIU-25", section:"TIU", question:"5 pekerja menyelesaikan pekerjaan dalam 12 hari. Jika ditambah 1 pekerja, waktu yang dibutuhkan adalah ...", options:[
     {key:"A",text:"9 hari"},{key:"B",text:"10 hari"},{key:"C",text:"11 hari"},{key:"D",text:"12 hari"},{key:"E",text:"14 hari"}],
     answer:"B", explanation:"5 x 12 = 6 x t sehingga t = 10 hari."},
-  { id:"TIU-26", section:"TIU", question:"25% dari 480 adalah ...", options:[
+  { id:"TIU-26", section:"TIU", question:"Sebuah koperasi memiliki 480 anggota. Sebanyak 25% anggota berprofesi sebagai petani. Jumlah anggota yang berprofesi petani adalah ...", options:[
     {key:"A",text:"96"},{key:"B",text:"100"},{key:"C",text:"110"},{key:"D",text:"120"},{key:"E",text:"130"}],
-    answer:"D", explanation:"25/100 x 480 = 120."},
+    answer:"D", explanation:"25/100 x 480 = 120 anggota."},
   { id:"TIU-27", section:"TIU", question:"Sebuah mobil melaju dengan kecepatan 60 km/jam selama 2,5 jam. Jarak yang ditempuh adalah ...", options:[
     {key:"A",text:"120 km"},{key:"B",text:"130 km"},{key:"C",text:"140 km"},{key:"D",text:"150 km"},{key:"E",text:"160 km"}],
     answer:"D", explanation:"Jarak = kecepatan x waktu = 60 x 2,5 = 150 km."},

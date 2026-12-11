@@ -14,6 +14,7 @@ import {
   saveSyncCode,
 } from "./lib/cloud";
 import { deleteAccountHistory, getAccountHistory, getMe, logout, saveAccountEntry } from "./lib/auth";
+import { SKD_MODE_OPTIONS, SKD_SIZE_OPTIONS, SKD_TARGETS, buildSkdPack, getSkdPlan } from "./lib/skdPack";
 import AuthPanel from "./components/AuthPanel";
 
 const MODES = {
@@ -23,17 +24,9 @@ const MODES = {
   HISTORY: "history",
 };
 
-function pickPack(mode, packId) {
+function pickPack(mode, packId, skdMode = "FULL", skdSize = "full", shuffleOrder = false) {
   if (mode === "SKD") {
-    return {
-      kind: "SKD",
-      id: SKD_META.id,
-      name: SKD_META.name,
-      durationMinutes: SKD_META.durationMinutes,
-      sections: SKD_META.sections,
-      questions: SKD_QUESTIONS,
-      passInfo: SKD_META.sections.map((s) => `${s.key} >= ${s.pass}`).join(" · "),
-    };
+    return buildSkdPack(skdMode, skdSize, { shuffle: shuffleOrder });
   }
   const p = SKB_PACKS.find((x) => x.id === packId) || SKB_PACKS[0];
   return {
@@ -65,6 +58,9 @@ export default function App() {
   const [mode, setMode] = useState(MODES.HOME);
   const [examKind, setExamKind] = useState("SKD"); // SKD | SKB
   const [skbPackId, setSkbPackId] = useState(SKB_PACKS[0].id);
+  const [skdMode, setSkdMode] = useState("FULL"); // FULL | TWK | TIU | TKP
+  const [skdSize, setSkdSize] = useState("full"); // quick | medium | full
+  const [shuffleOrder, setShuffleOrder] = useState(false);
   const [pack, setPack] = useState(null);
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState({});
@@ -167,9 +163,21 @@ export default function App() {
   const total = pack?.questions.length || 0;
 
   const answeredCount = useMemo(() => Object.keys(answers).filter((k) => answers[k]).length, [answers]);
+  const skdPlan = useMemo(() => getSkdPlan(skdMode, skdSize), [skdMode, skdSize]);
+  const skdPreviewPass = useMemo(
+    () =>
+      Object.entries(skdPlan.counts)
+        .map(([key, count]) => {
+          const meta = SKD_META.sections.find((s) => s.key === key);
+          const pass = Math.max(1, Math.round((meta.pass * count) / SKD_TARGETS[key]));
+          return `${key} ${pass}`;
+        })
+        .join(" · "),
+    [skdPlan]
+  );
 
   function startExam(kind = examKind) {
-    const p = pickPack(kind, skbPackId);
+    const p = pickPack(kind, skbPackId, skdMode, skdSize, shuffleOrder);
     setPack(p);
     setIdx(0);
     setAnswers({});
@@ -521,8 +529,8 @@ export default function App() {
                       <input type="radio" name="kind" checked={examKind==='SKD'} onChange={()=>setExamKind('SKD')} className="mt-1"/>
                       <div>
                         <div className="font-semibold">SKD (Seleksi Kompetensi Dasar)</div>
-                        <div className="text-sm text-slate-600 mt-1">TWK {SKD_QUESTIONS.filter(q=>q.section==='TWK').length} · TIU {SKD_QUESTIONS.filter(q=>q.section==='TIU').length} · TKP {SKD_QUESTIONS.filter(q=>q.section==='TKP').length} soal</div>
-                        <div className="text-xs text-slate-500 mt-1">Durasi {SKD_META.durationMinutes} menit · Passing grade: TWK 65, TIU 80, TKP 166</div>
+                        <div className="text-sm text-slate-600 mt-1">TWK, TIU, dan TKP. Bisa dikerjakan lengkap atau per bagian.</div>
+                        <div className="text-xs text-slate-500 mt-1">Komposisi resmi 110 soal / 100 menit (30 TWK · 35 TIU · 45 TKP).</div>
                       </div>
                     </label>
                   </div>
@@ -540,12 +548,66 @@ export default function App() {
                     </label>
                   </div>
                 </div>
+
+                {examKind === 'SKD' && (
+                  <div className="mt-4 rounded-lg border border-sky-100 bg-sky-50/60 p-4">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Pilih bagian</div>
+                    <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {SKD_MODE_OPTIONS.map((opt) => {
+                        const active = skdMode === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setSkdMode(opt.id)}
+                            className={`rounded-lg border px-3 py-2 text-left text-sm transition ${active ? 'border-sky-500 bg-white ring-2 ring-sky-100' : 'border-slate-200 bg-white/70 hover:bg-white'}`}
+                          >
+                            <span className="block font-semibold text-slate-800">{opt.label}</span>
+                            <span className="block text-[11px] text-slate-500">{opt.hint}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Jumlah soal</div>
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                      {SKD_SIZE_OPTIONS.map((opt) => {
+                        const active = skdSize === opt.id;
+                        const total = getSkdPlan(skdMode, opt.id).total;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setSkdSize(opt.id)}
+                            className={`rounded-lg border px-3 py-2 text-sm transition ${active ? 'border-sky-500 bg-white ring-2 ring-sky-100' : 'border-slate-200 bg-white/70 hover:bg-white'}`}
+                          >
+                            <span className="block font-semibold text-slate-800">{opt.label}</span>
+                            <span className="block text-[11px] text-slate-500">{total} soal</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <label className="mt-3 flex items-center gap-2 text-sm text-slate-600">
+                      <input type="checkbox" checked={shuffleOrder} onChange={(e) => setShuffleOrder(e.target.checked)} />
+                      Acak urutan soal di setiap bagian
+                    </label>
+
+                    <p className="mt-3 text-xs text-slate-600">
+                      <b>{skdPlan.total} soal</b> · <b>{skdPlan.durationMinutes} menit</b> · ambang batas {skdPreviewPass}
+                      {skdMode === 'FULL' && skdSize === 'full' ? ' (passing grade resmi).' : ' (diskalakan sesuai jumlah soal).'}
+                    </p>
+                  </div>
+                )}
+
                 <div className="mt-5 flex flex-wrap gap-3">
                   <button onClick={()=>startExam(examKind)} className="rounded-lg bg-sky-700 px-5 py-2.5 text-white font-semibold hover:bg-sky-800">Mulai Tryout</button>
                   <button onClick={resetAll} className="rounded-lg border border-slate-300 px-5 py-2.5 text-slate-700 hover:bg-slate-50">Reset sesi</button>
                 </div>
                 <p className="mt-4 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded p-3">
-                  Paket SKD berisi <b>{SKD_QUESTIONS.length} soal</b> (30 TWK, 35 TIU, 45 TKP) dalam <b>{SKD_META.durationMinutes} menit</b>, mengikuti komposisi resmi SKD CPNS. Soal disusun sebagai latihan sesuai kisi-kisi, <b>bukan reproduksi soal ujian BKN</b>.
+                  SKD lengkap berisi <b>{SKD_QUESTIONS.length} soal</b> (30 TWK, 35 TIU, 45 TKP) dalam <b>{SKD_META.durationMinutes} menit</b>.
+                  Mode <b>per bagian</b> dan <b>jumlah soal lebih sedikit</b> berguna untuk latihan cepat; ambang batasnya diskalakan.
+                  Soal disusun sebagai latihan sesuai kisi-kisi, <b>bukan reproduksi soal ujian BKN</b>.
                 </p>
               </section>
             </div>
@@ -786,6 +848,13 @@ export default function App() {
                   )}
                 </div>
               </div>
+
+              {pack?.partial && (
+                <p className="mt-5 rounded border border-sky-200 bg-sky-50 p-3 text-xs text-sky-800">
+                  Ini latihan sebagian ({pack.plan?.total} soal). Ambang batas tiap bagian sudah diskalakan dari passing grade resmi,
+                  jadi hasilnya bukan simulasi SKD penuh.
+                </p>
+              )}
 
               {result.kind === 'SKD' ? (
                 <div className="mt-6 grid gap-4 md:grid-cols-4">
