@@ -9,7 +9,7 @@ Web app demo untuk tryout/simulasi CAT CPNS dengan hosting **Cloudflare Pages + 
 ## Fitur
 - Simulasi **SKD lengkap: 110 soal / 100 menit** (TWK 30, TIU 35, TKP 45) sesuai komposisi resmi
 - **Mode fleksibel:** SKD lengkap atau per bagian (TWK / TIU / TKP), dengan pilihan jumlah soal (Singkat / Sedang / Lengkap) dan opsi acak urutan soal
-- **Soal cerita** diperbanyak di TIU (persentase, harga, rata-rata, pecahan, dan soal kontekstual lain)
+- **Komposisi TIU berimbang:** 10 soal verbal (sinonim, antonim, analogi), 9 soal numerik (hitung, perbandingan, dan hanya 3 deret angka), serta 16 soal penalaran logis/analitis (silogisme, urutan, posisi, jadwal)
 - Simulasi **SKB** (paket bidang, contoh: Pranata Komputer/TI)
 - Timer hitung mundur + navigasi nomor soal (terjawab / ragu-ragu / belum)
 - Penilaian otomatis

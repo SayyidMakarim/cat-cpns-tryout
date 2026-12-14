@@ -107,6 +107,7 @@ export const SKD_QUESTIONS = [
     answer:"E", explanation:"Sila ke-5 (Keadilan sosial bagi seluruh rakyat Indonesia) dilambangkan padi dan kapas."},
 
   // ================= TIU (35 soal) =================
+  // Komposisi berimbang: 10 verbal, 9 numerik (3 deret), 16 penalaran logis/analitis.
   { id:"TIU-1", section:"TIU", question:"Sinonim kata 'NARATIF' adalah ...", options:[
     {key:"A",text:"Prosa"},{key:"B",text:"Puisi"},{key:"C",text:"Deskriptif"},{key:"D",text:"Cerita"},{key:"E",text:"Ajakan"}],
     answer:"D", explanation:"Naratif berkaitan dengan penceritaan/cerita."},
@@ -125,93 +126,93 @@ export const SKD_QUESTIONS = [
   { id:"TIU-6", section:"TIU", question:"Analogi: PENA : TINTA = KUAS : ...", options:[
     {key:"A",text:"Cat"},{key:"B",text:"Kanvas"},{key:"C",text:"Pelukis"},{key:"D",text:"Gambar"},{key:"E",text:"Dinding"}],
     answer:"A", explanation:"Pena memakai tinta, kuas memakai cat."},
-  { id:"TIU-7", section:"TIU", question:"Deret: 2, 6, 12, 20, 30, ... Angka berikutnya adalah ...", options:[
+  { id:"TIU-7", section:"TIU", question:"Sinonim kata 'MITIGASI' adalah ...", options:[
+    {key:"A",text:"Peningkatan risiko"},{key:"B",text:"Pengurangan risiko"},{key:"C",text:"Pemindahan lokasi"},{key:"D",text:"Penambahan biaya"},{key:"E",text:"Percepatan proses"}],
+    answer:"B", explanation:"Mitigasi adalah tindakan untuk mengurangi risiko atau dampak."},
+  { id:"TIU-8", section:"TIU", question:"Antonim kata 'SPORADIS' adalah ...", options:[
+    {key:"A",text:"Jarang"},{key:"B",text:"Mendadak"},{key:"C",text:"Kerap"},{key:"D",text:"Acak"},{key:"E",text:"Terpisah"}],
+    answer:"C", explanation:"Sporadis berarti jarang dan tidak teratur; lawannya kerap/teratur."},
+  { id:"TIU-9", section:"TIU", question:"Analogi: RAMBUT : KEPALA = KUKU : ...", options:[
+    {key:"A",text:"Tangan"},{key:"B",text:"Jari"},{key:"C",text:"Kulit"},{key:"D",text:"Kaki"},{key:"E",text:"Tubuh"}],
+    answer:"B", explanation:"Rambut tumbuh di kepala, kuku tumbuh di jari."},
+  { id:"TIU-10", section:"TIU", question:"Analogi: GURU : MENGAJAR = PETANI : ...", options:[
+    {key:"A",text:"Sawah"},{key:"B",text:"Padi"},{key:"C",text:"Menanam"},{key:"D",text:"Panen"},{key:"E",text:"Membajak"}],
+    answer:"C", explanation:"Guru bekerja dengan mengajar, petani bekerja dengan menanam."},
+  { id:"TIU-11", section:"TIU", question:"Deret: 2, 6, 12, 20, 30, ... Angka berikutnya adalah ...", options:[
     {key:"A",text:"40"},{key:"B",text:"42"},{key:"C",text:"44"},{key:"D",text:"46"},{key:"E",text:"48"}],
     answer:"B", explanation:"Pola selisih +4, +6, +8, +10, +12 sehingga 30 + 12 = 42."},
-  { id:"TIU-8", section:"TIU", question:"Deret: 3, 6, 11, 18, 27, ... Angka berikutnya adalah ...", options:[
-    {key:"A",text:"34"},{key:"B",text:"35"},{key:"C",text:"36"},{key:"D",text:"38"},{key:"E",text:"40"}],
-    answer:"D", explanation:"Pola selisih +3, +5, +7, +9, +11 sehingga 27 + 11 = 38."},
-  { id:"TIU-9", section:"TIU", question:"Deret: 1, 2, 4, 8, 16, ... Angka berikutnya adalah ...", options:[
-    {key:"A",text:"24"},{key:"B",text:"28"},{key:"C",text:"32"},{key:"D",text:"36"},{key:"E",text:"40"}],
-    answer:"C", explanation:"Setiap suku dikalikan 2 sehingga 16 x 2 = 32."},
-  { id:"TIU-10", section:"TIU", question:"Deret: 5, 10, 8, 16, 14, 28, ... Angka berikutnya adalah ...", options:[
-    {key:"A",text:"26"},{key:"B",text:"30"},{key:"C",text:"34"},{key:"D",text:"36"},{key:"E",text:"42"}],
-    answer:"A", explanation:"Pola bergantian x2 lalu -2: 28 - 2 = 26."},
-  { id:"TIU-11", section:"TIU", question:"Deret: 81, 27, 9, 3, ... Angka berikutnya adalah ...", options:[
-    {key:"A",text:"1"},{key:"B",text:"0"},{key:"C",text:"2"},{key:"D",text:"1,5"},{key:"E",text:"3"}],
-    answer:"A", explanation:"Setiap suku dibagi 3 sehingga 3 : 3 = 1."},
   { id:"TIU-12", section:"TIU", question:"Deret: 2, 3, 5, 8, 13, 21, ... Angka berikutnya adalah ...", options:[
     {key:"A",text:"29"},{key:"B",text:"31"},{key:"C",text:"34"},{key:"D",text:"35"},{key:"E",text:"42"}],
     answer:"C", explanation:"Pola Fibonacci: 13 + 21 = 34."},
-  { id:"TIU-13", section:"TIU", question:"Deret: 1, 4, 9, 16, 25, ... Angka berikutnya adalah ...", options:[
-    {key:"A",text:"30"},{key:"B",text:"36"},{key:"C",text:"42"},{key:"D",text:"49"},{key:"E",text:"64"}],
-    answer:"B", explanation:"Bilangan kuadrat: 1, 4, 9, 16, 25, 36 (6 kuadrat)."},
-  { id:"TIU-14", section:"TIU", question:"Deret: 7, 14, 12, 24, 22, ... Angka berikutnya adalah ...", options:[
-    {key:"A",text:"20"},{key:"B",text:"24"},{key:"C",text:"32"},{key:"D",text:"40"},{key:"E",text:"44"}],
-    answer:"E", explanation:"Pola bergantian x2 lalu -2: 22 x 2 = 44."},
-  { id:"TIU-15", section:"TIU", question:"Deret: 100, 92, 85, 79, 74, ... Angka berikutnya adalah ...", options:[
-    {key:"A",text:"66"},{key:"B",text:"68"},{key:"C",text:"70"},{key:"D",text:"72"},{key:"E",text:"73"}],
-    answer:"C", explanation:"Selisih -8, -7, -6, -5, lalu -4 sehingga 74 - 4 = 70."},
-  { id:"TIU-16", section:"TIU", question:"Deret: 1, 3, 6, 10, 15, ... Angka berikutnya adalah ...", options:[
-    {key:"A",text:"18"},{key:"B",text:"21"},{key:"C",text:"24"},{key:"D",text:"25"},{key:"E",text:"28"}],
-    answer:"B", explanation:"Selisih +2, +3, +4, +5, lalu +6 sehingga 15 + 6 = 21."},
-  { id:"TIU-17", section:"TIU", question:"Di sebuah kantor, 15% dari 240 pegawai mengikuti pelatihan daring. Jumlah pegawai yang mengikuti pelatihan adalah ... orang.", options:[
+  { id:"TIU-13", section:"TIU", question:"Deret: 81, 27, 9, 3, ... Angka berikutnya adalah ...", options:[
+    {key:"A",text:"1"},{key:"B",text:"0"},{key:"C",text:"2"},{key:"D",text:"1,5"},{key:"E",text:"3"}],
+    answer:"A", explanation:"Setiap suku dibagi 3 sehingga 3 : 3 = 1."},
+  { id:"TIU-14", section:"TIU", question:"Di sebuah kantor, 15% dari 240 pegawai mengikuti pelatihan daring. Jumlah pegawai yang mengikuti pelatihan adalah ... orang.", options:[
     {key:"A",text:"24"},{key:"B",text:"30"},{key:"C",text:"36"},{key:"D",text:"42"},{key:"E",text:"48"}],
     answer:"C", explanation:"15/100 x 240 = 36 pegawai."},
-  { id:"TIU-18", section:"TIU", question:"Pak Budi membeli 3 kotak susu dengan uang Rp100.000 dan menerima kembalian Rp25.000. Jika harga tiap kotak susu sama, harga 1 kotak susu adalah ...", options:[
-    {key:"A",text:"Rp20.000"},{key:"B",text:"Rp22.000"},{key:"C",text:"Rp25.000"},{key:"D",text:"Rp28.000"},{key:"E",text:"Rp30.000"}],
-    answer:"C", explanation:"Harga 3 kotak = 100.000 - 25.000 = 75.000, jadi 1 kotak = 25.000."},
-  { id:"TIU-19", section:"TIU", question:"Sebuah pekerjaan dapat diselesaikan 6 orang dalam 10 hari. Jika dikerjakan 4 orang, waktu yang dibutuhkan adalah ...", options:[
-    {key:"A",text:"12 hari"},{key:"B",text:"13 hari"},{key:"C",text:"15 hari"},{key:"D",text:"16 hari"},{key:"E",text:"18 hari"}],
-    answer:"C", explanation:"Perbandingan berbalik nilai: 6 x 10 = 4 x t sehingga t = 15 hari."},
-  { id:"TIU-20", section:"TIU", question:"Harga sebuah barang Rp80.000. Barang didiskon 25%, lalu dikenakan PPN 10% dari harga setelah diskon. Harga akhirnya adalah ...", options:[
+  { id:"TIU-15", section:"TIU", question:"Harga sebuah barang Rp80.000. Barang didiskon 25%, lalu dikenakan PPN 10% dari harga setelah diskon. Harga akhirnya adalah ...", options:[
     {key:"A",text:"Rp62.000"},{key:"B",text:"Rp66.000"},{key:"C",text:"Rp68.000"},{key:"D",text:"Rp70.000"},{key:"E",text:"Rp72.000"}],
     answer:"B", explanation:"Setelah diskon 80.000 x 75% = 60.000. Ditambah PPN 10% menjadi 66.000."},
-  { id:"TIU-21", section:"TIU", question:"Perbandingan dua bilangan adalah 3 : 5. Jika jumlahnya 64, bilangan terbesar adalah ...", options:[
-    {key:"A",text:"24"},{key:"B",text:"32"},{key:"C",text:"36"},{key:"D",text:"40"},{key:"E",text:"44"}],
-    answer:"D", explanation:"Total 8 bagian, 1 bagian = 8. Bilangan terbesar = 5 x 8 = 40."},
-  { id:"TIU-22", section:"TIU", question:"Nilai lima siswa dalam sebuah tes adalah 8, 10, 12, 14, dan 16. Rata-rata nilai kelima siswa tersebut adalah ...", options:[
-    {key:"A",text:"10"},{key:"B",text:"11"},{key:"C",text:"12"},{key:"D",text:"13"},{key:"E",text:"14"}],
-    answer:"C", explanation:"(8+10+12+14+16)/5 = 60/5 = 12."},
-  { id:"TIU-23", section:"TIU", question:"Sebuah barang dibeli Rp200.000 dan dijual Rp250.000. Persentase keuntungannya adalah ...", options:[
-    {key:"A",text:"20%"},{key:"B",text:"25%"},{key:"C",text:"30%"},{key:"D",text:"35%"},{key:"E",text:"40%"}],
-    answer:"B", explanation:"Untung 50.000 dari 200.000 = 25%."},
-  { id:"TIU-24", section:"TIU", question:"Ibu memiliki 2/3 kg gula. Ia kemudian membeli lagi 3/4 kg gula. Berat gula Ibu sekarang adalah ... kg.", options:[
-    {key:"A",text:"5/7"},{key:"B",text:"6/7"},{key:"C",text:"15/12"},{key:"D",text:"17/12"},{key:"E",text:"19/12"}],
-    answer:"D", explanation:"2/3 = 8/12 dan 3/4 = 9/12, jumlahnya 17/12 kg."},
-  { id:"TIU-25", section:"TIU", question:"5 pekerja menyelesaikan pekerjaan dalam 12 hari. Jika ditambah 1 pekerja, waktu yang dibutuhkan adalah ...", options:[
-    {key:"A",text:"9 hari"},{key:"B",text:"10 hari"},{key:"C",text:"11 hari"},{key:"D",text:"12 hari"},{key:"E",text:"14 hari"}],
-    answer:"B", explanation:"5 x 12 = 6 x t sehingga t = 10 hari."},
-  { id:"TIU-26", section:"TIU", question:"Sebuah koperasi memiliki 480 anggota. Sebanyak 25% anggota berprofesi sebagai petani. Jumlah anggota yang berprofesi petani adalah ...", options:[
-    {key:"A",text:"96"},{key:"B",text:"100"},{key:"C",text:"110"},{key:"D",text:"120"},{key:"E",text:"130"}],
-    answer:"D", explanation:"25/100 x 480 = 120 anggota."},
-  { id:"TIU-27", section:"TIU", question:"Sebuah mobil melaju dengan kecepatan 60 km/jam selama 2,5 jam. Jarak yang ditempuh adalah ...", options:[
+  { id:"TIU-16", section:"TIU", question:"Manakah pernyataan yang benar tentang 25% dari 80 dan 20% dari 95?", options:[
+    {key:"A",text:"25% dari 80 lebih besar"},{key:"B",text:"20% dari 95 lebih besar"},{key:"C",text:"Keduanya sama"},{key:"D",text:"Tidak dapat ditentukan"},{key:"E",text:"20% dari 95 dua kali lipat"}],
+    answer:"A", explanation:"25% x 80 = 20 dan 20% x 95 = 19, jadi 25% dari 80 lebih besar."},
+  { id:"TIU-17", section:"TIU", question:"Diketahui x = 2/3 dan y = 3/5. Hubungan yang tepat adalah ...", options:[
+    {key:"A",text:"x > y"},{key:"B",text:"x < y"},{key:"C",text:"x = y"},{key:"D",text:"x = 2y"},{key:"E",text:"Tidak dapat ditentukan"}],
+    answer:"A", explanation:"2/3 ≈ 0,67 dan 3/5 = 0,6 sehingga x > y."},
+  { id:"TIU-18", section:"TIU", question:"Sebuah pekerjaan dapat diselesaikan 6 orang dalam 10 hari. Jika dikerjakan 4 orang, waktu yang dibutuhkan adalah ...", options:[
+    {key:"A",text:"12 hari"},{key:"B",text:"13 hari"},{key:"C",text:"15 hari"},{key:"D",text:"16 hari"},{key:"E",text:"18 hari"}],
+    answer:"C", explanation:"Perbandingan berbalik nilai: 6 x 10 = 4 x t sehingga t = 15 hari."},
+  { id:"TIU-19", section:"TIU", question:"Sebuah mobil melaju dengan kecepatan 60 km/jam selama 2,5 jam. Jarak yang ditempuh adalah ...", options:[
     {key:"A",text:"120 km"},{key:"B",text:"130 km"},{key:"C",text:"140 km"},{key:"D",text:"150 km"},{key:"E",text:"160 km"}],
     answer:"D", explanation:"Jarak = kecepatan x waktu = 60 x 2,5 = 150 km."},
-  { id:"TIU-28", section:"TIU", question:"Kereta sepanjang 120 m melewati sebuah tiang dalam 8 detik. Kecepatan kereta adalah ...", options:[
-    {key:"A",text:"45 km/jam"},{key:"B",text:"50 km/jam"},{key:"C",text:"54 km/jam"},{key:"D",text:"60 km/jam"},{key:"E",text:"64 km/jam"}],
-    answer:"C", explanation:"Kecepatan = 120/8 = 15 m/s = 15 x 3,6 = 54 km/jam."},
-  { id:"TIU-29", section:"TIU", question:"20 liter larutan mengandung 30% gula. Jika ditambahkan 5 liter air, kadar gula menjadi ...", options:[
-    {key:"A",text:"20%"},{key:"B",text:"24%"},{key:"C",text:"25%"},{key:"D",text:"28%"},{key:"E",text:"30%"}],
-    answer:"B", explanation:"Gula = 30% x 20 = 6 liter. Volume total 25 liter sehingga kadar = 6/25 = 24%."},
-  { id:"TIU-30", section:"TIU", question:"Umur ayah 3 kali umur anak. Jumlah umur mereka 48 tahun. Selisih umur mereka adalah ...", options:[
-    {key:"A",text:"20 tahun"},{key:"B",text:"22 tahun"},{key:"C",text:"24 tahun"},{key:"D",text:"26 tahun"},{key:"E",text:"28 tahun"}],
-    answer:"C", explanation:"Anak = 12, ayah = 36, selisih = 24 tahun."},
-  { id:"TIU-31", section:"TIU", question:"Harga 3 buku dan 2 pena adalah Rp34.000. Jika harga 1 buku Rp8.000, harga 1 pena adalah ...", options:[
-    {key:"A",text:"Rp4.000"},{key:"B",text:"Rp5.000"},{key:"C",text:"Rp6.000"},{key:"D",text:"Rp7.000"},{key:"E",text:"Rp8.000"}],
-    answer:"B", explanation:"3 buku = 24.000, sisa 10.000 untuk 2 pena sehingga 1 pena = 5.000."},
-  { id:"TIU-32", section:"TIU", question:"Silogisme: Semua pegawai disiplin. Budi adalah pegawai. Kesimpulan yang tepat adalah ...", options:[
+  { id:"TIU-20", section:"TIU", question:"Silogisme: Semua pegawai disiplin. Budi adalah pegawai. Kesimpulan yang tepat adalah ...", options:[
     {key:"A",text:"Budi mungkin disiplin"},{key:"B",text:"Budi tidak disiplin"},{key:"C",text:"Budi disiplin"},{key:"D",text:"Semua disiplin adalah Budi"},{key:"E",text:"Tidak dapat disimpulkan"}],
     answer:"C", explanation:"Modus ponens: karena Budi pegawai, maka Budi disiplin."},
-  { id:"TIU-33", section:"TIU", question:"Jika semua A adalah B dan sebagian B adalah C, maka ...", options:[
+  { id:"TIU-21", section:"TIU", question:"Jika semua A adalah B dan sebagian B adalah C, maka ...", options:[
     {key:"A",text:"Semua A adalah C"},{key:"B",text:"Semua C adalah A"},{key:"C",text:"Sebagian C mungkin A"},{key:"D",text:"Tidak ada A yang C"},{key:"E",text:"Semua B adalah A"}],
     answer:"C", explanation:"Tidak dapat dipastikan, tetapi ada kemungkinan sebagian C adalah A."},
-  { id:"TIU-34", section:"TIU", question:"Jika hujan maka jalan basah. Ternyata jalan tidak basah. Kesimpulannya adalah ...", options:[
+  { id:"TIU-22", section:"TIU", question:"Jika hujan maka jalan basah. Ternyata jalan tidak basah. Kesimpulannya adalah ...", options:[
     {key:"A",text:"Tidak hujan"},{key:"B",text:"Hujan"},{key:"C",text:"Jalan kering"},{key:"D",text:"Tidak dapat disimpulkan"},{key:"E",text:"Hujan sebentar"}],
     answer:"A", explanation:"Modus tollens: karena akibat tidak terjadi, sebab juga tidak terjadi."},
-  { id:"TIU-35", section:"TIU", question:"Ani lebih tua dari Budi. Budi lebih tua dari Cici. Dedi lebih muda dari Cici. Siapakah yang paling muda?", options:[
+  { id:"TIU-23", section:"TIU", question:"Ani lebih tua dari Budi. Budi lebih tua dari Cici. Dedi lebih muda dari Cici. Siapakah yang paling muda?", options:[
     {key:"A",text:"Dedi"},{key:"B",text:"Cici"},{key:"C",text:"Budi"},{key:"D",text:"Ani"},{key:"E",text:"Tidak dapat ditentukan"}],
     answer:"A", explanation:"Urutan dari tertua: Ani, Budi, Cici, Dedi sehingga Dedi paling muda."},
+  { id:"TIU-24", section:"TIU", question:"Lima siswa A, B, C, D, dan E duduk berurutan dari kiri ke kanan. C duduk di tengah, A di ujung kiri, B tepat di kiri C, dan D tepat di kanan C. Siapa yang duduk di ujung kanan?", options:[
+    {key:"A",text:"A"},{key:"B",text:"B"},{key:"C",text:"C"},{key:"D",text:"D"},{key:"E",text:"E"}],
+    answer:"E", explanation:"Urutannya A, B, C, D, E sehingga ujung kanan diduduki E."},
+  { id:"TIU-25", section:"TIU", question:"Buku A lebih tebal dari buku B. Buku B lebih tebal dari buku C. Buku D lebih tipis dari buku C. Buku manakah yang paling tipis?", options:[
+    {key:"A",text:"Buku D"},{key:"B",text:"Buku C"},{key:"C",text:"Buku B"},{key:"D",text:"Buku A"},{key:"E",text:"Tidak dapat ditentukan"}],
+    answer:"A", explanation:"Urutan ketebalan A > B > C > D sehingga D paling tipis."},
+  { id:"TIU-26", section:"TIU", question:"Nilai Rina lebih tinggi dari Sari. Nilai Tono lebih rendah dari Sari. Nilai Umar lebih tinggi dari Rina. Urutan nilai dari tertinggi ke terendah adalah ...", options:[
+    {key:"A",text:"Umar, Rina, Sari, Tono"},{key:"B",text:"Rina, Umar, Sari, Tono"},{key:"C",text:"Umar, Sari, Rina, Tono"},{key:"D",text:"Tono, Sari, Rina, Umar"},{key:"E",text:"Umar, Rina, Tono, Sari"}],
+    answer:"A", explanation:"Umar > Rina > Sari > Tono."},
+  { id:"TIU-27", section:"TIU", question:"Jika belajar maka lulus. Jika lulus maka mendapat beasiswa. Kesimpulan yang tepat adalah ...", options:[
+    {key:"A",text:"Jika belajar maka mendapat beasiswa"},{key:"B",text:"Jika mendapat beasiswa maka belajar"},{key:"C",text:"Jika tidak belajar maka tidak mendapat beasiswa"},{key:"D",text:"Belajar dan tidak mendapat beasiswa"},{key:"E",text:"Tidak dapat disimpulkan"}],
+    answer:"A", explanation:"Silogisme hipotetis: belajar → lulus → mendapat beasiswa."},
+  { id:"TIU-28", section:"TIU", question:"Kontraposisi dari pernyataan 'Jika suatu bilangan habis dibagi 6 maka habis dibagi 3' adalah ...", options:[
+    {key:"A",text:"Jika habis dibagi 3 maka habis dibagi 6"},{key:"B",text:"Jika tidak habis dibagi 3 maka tidak habis dibagi 6"},{key:"C",text:"Jika tidak habis dibagi 6 maka tidak habis dibagi 3"},{key:"D",text:"Jika habis dibagi 6 maka tidak habis dibagi 3"},{key:"E",text:"Tidak ada kesimpulan"}],
+    answer:"B", explanation:"Kontraposisi p → q adalah ~q → ~p."},
+  { id:"TIU-29", section:"TIU", question:"Semua dokter memakai jas putih. Sebagian dokter adalah wanita. Kesimpulan yang tepat adalah ...", options:[
+    {key:"A",text:"Semua wanita memakai jas putih"},{key:"B",text:"Sebagian wanita memakai jas putih"},{key:"C",text:"Semua pemakai jas putih adalah dokter wanita"},{key:"D",text:"Tidak ada wanita yang memakai jas putih"},{key:"E",text:"Semua dokter adalah wanita"}],
+    answer:"B", explanation:"Wanita yang berprofesi dokter pasti memakai jas putih, sehingga sebagian wanita memakai jas putih."},
+  { id:"TIU-30", section:"TIU", question:"Sebuah tim berisi 3 orang dipilih dari A, B, C, D, dan E. A harus terpilih, sedangkan B tidak boleh terpilih bersama C. Jika B terpilih, komposisi tim yang mungkin adalah ...", options:[
+    {key:"A",text:"A, B, dan D"},{key:"B",text:"A, B, dan C"},{key:"C",text:"B, C, dan D"},{key:"D",text:"A, C, dan E"},{key:"E",text:"B, D, dan E"}],
+    answer:"A", explanation:"A wajib ikut, B terpilih maka C tidak boleh ikut; pilihan yang memenuhi hanya A, B, dan D."},
+  { id:"TIU-31", section:"TIU", question:"Lima rumah berjajar dari kiri ke kanan. Rumah F berada di ujung kanan. Rumah A tepat di kiri F. Rumah B berada di ujung kiri. Rumah C tepat di kanan B. Rumah manakah yang berada di tengah?", options:[
+    {key:"A",text:"Rumah A"},{key:"B",text:"Rumah B"},{key:"C",text:"Rumah C"},{key:"D",text:"Rumah D"},{key:"E",text:"Rumah E"}],
+    answer:"D", explanation:"Urutannya B, C, D, A, F sehingga rumah di tengah adalah D."},
+  { id:"TIU-32", section:"TIU", question:"Tidak ada pegawai yang datang terlambat. Sebagian pegawai memakai kacamata. Kesimpulan yang tepat adalah ...", options:[
+    {key:"A",text:"Semua pemakai kacamata datang terlambat"},{key:"B",text:"Tidak ada pemakai kacamata yang pegawai"},{key:"C",text:"Sebagian pemakai kacamata tidak datang terlambat"},{key:"D",text:"Semua pegawai memakai kacamata"},{key:"E",text:"Tidak dapat disimpulkan"}],
+    answer:"C", explanation:"Pegawai yang memakai kacamata tidak terlambat, sehingga sebagian pemakai kacamata tidak datang terlambat."},
+  { id:"TIU-33", section:"TIU", question:"Dalam sebuah antrean, Dina berada sebelum Eka. Eka berada setelah Fajar. Fajar berada sebelum Dina. Siapakah yang paling depan?", options:[
+    {key:"A",text:"Fajar"},{key:"B",text:"Dina"},{key:"C",text:"Eka"},{key:"D",text:"Tidak dapat ditentukan"},{key:"E",text:"Semua sama"}],
+    answer:"A", explanation:"Urutannya Fajar, Dina, Eka sehingga Fajar paling depan."},
+  { id:"TIU-34", section:"TIU", question:"Jika A lebih tinggi dari B dan B lebih tinggi dari C, maka pernyataan yang pasti benar adalah ...", options:[
+    {key:"A",text:"A lebih tinggi dari C"},{key:"B",text:"C lebih tinggi dari A"},{key:"C",text:"A sama tinggi dengan C"},{key:"D",text:"B paling tinggi"},{key:"E",text:"Tidak dapat disimpulkan"}],
+    answer:"A", explanation:"Sifat transitif: A > B dan B > C maka A > C."},
+  { id:"TIU-35", section:"TIU", question:"Lima orang P, Q, R, S, dan T berbaris dari depan ke belakang. R berada di depan S. T berada di belakang Q. P berada di depan R. Q berada di depan P. Urutan yang mungkin adalah ...", options:[
+    {key:"A",text:"Q, P, R, S, T"},{key:"B",text:"P, Q, R, S, T"},{key:"C",text:"Q, P, S, R, T"},{key:"D",text:"T, Q, P, R, S"},{key:"E",text:"R, P, Q, T, S"}],
+    answer:"A", explanation:"Q di depan P di depan R di depan S, dan T di belakang Q; urutan Q, P, R, S, T memenuhi semua syarat."},
 
   // ================= TKP (45 soal) =================
   { id:"TKP-1", section:"TKP", question:"Anda mendapat keluhan warga tentang layanan yang lambat. Sikap Anda ...", options:[
