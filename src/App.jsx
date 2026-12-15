@@ -54,6 +54,83 @@ function Badge({ children, tone = "slate" }) {
   return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${tones[tone] || tones.slate}`}>{children}</span>;
 }
 
+function IntroScreen({ name, setName, onStart }) {
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-[#0a1322] text-white">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-sky-500/30 blur-3xl" />
+        <div className="absolute -right-24 top-1/4 h-96 w-96 rounded-full bg-indigo-500/25 blur-3xl" />
+        <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-emerald-400/20 blur-3xl" />
+      </div>
+
+      <div className="relative mx-auto flex min-h-screen w-full max-w-5xl flex-col px-5 py-8">
+        <header className="flex items-center gap-3">
+          <div className="grid h-11 w-11 place-items-center rounded-2xl bg-sky-500/20 font-black text-sky-300 ring-1 ring-sky-400/40">CAT</div>
+          <div>
+            <div className="font-bold leading-tight">Simulasi CAT CPNS</div>
+            <div className="text-xs text-slate-400">SKD + SKB • latihan mandiri</div>
+          </div>
+        </header>
+
+        <main className="flex flex-1 items-center py-10">
+          <div className="grid w-full gap-10 lg:grid-cols-2 lg:items-center">
+            <div>
+              <span className="inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-sky-200 ring-1 ring-white/15">
+                Gratis • tanpa pendaftaran
+              </span>
+              <h1 className="mt-4 text-3xl font-black leading-tight sm:text-4xl">
+                Latihan SKD &amp; SKB
+                <span className="block text-sky-400">ala CAT BKN.</span>
+              </h1>
+              <p className="mt-4 max-w-md text-sm text-slate-300 sm:text-base">
+                Timer hitung mundur, navigasi nomor soal, tandai ragu-ragu, penilaian otomatis, dan pembahasan jawaban.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2 text-xs font-semibold text-slate-200">
+                <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">110 soal SKD</span>
+                <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">100 menit</span>
+                <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">SKD + SKB</span>
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => { e.preventDefault(); onStart(); }}
+              className="rounded-2xl bg-white p-6 text-slate-800 shadow-2xl shadow-sky-950/40 sm:p-7"
+            >
+              <h2 className="text-xl font-bold text-slate-900">Mulai latihan</h2>
+              <p className="mt-1 text-sm text-slate-600">Tulis nama kamu dulu, biar hasil tryout gampang dikenali.</p>
+
+              <label htmlFor="intro-name" className="mt-5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Nama kamu <span className="font-normal normal-case text-slate-400">(opsional)</span>
+              </label>
+              <input
+                id="intro-name"
+                autoFocus
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={40}
+                placeholder="Contoh: Budi"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+              />
+
+              <button type="submit" className="mt-4 w-full rounded-lg bg-sky-700 px-5 py-3 font-semibold text-white hover:bg-sky-800">
+                Mulai Latihan
+              </button>
+
+              <p className="mt-4 text-xs leading-relaxed text-slate-500">
+                Nama disimpan di perangkat ini dan dipakai untuk menandai hasil serta riwayat tryout. Soal latihan disusun sesuai kisi-kisi, bukan reproduksi soal ujian BKN.
+              </p>
+            </form>
+          </div>
+        </main>
+
+        <footer className="text-xs text-slate-500">
+          © 2026 Simulasi CAT CPNS • Bukan aplikasi resmi BKN
+        </footer>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [mode, setMode] = useState(MODES.HOME);
   const [examKind, setExamKind] = useState("SKD"); // SKD | SKB
@@ -78,22 +155,40 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authTab, setAuthTab] = useState("login");
+  const [playerName, setPlayerName] = useState(() => {
+    try {
+      return localStorage.getItem("cat_player_name") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [resumeState, setResumeState] = useState(null);
+  const [showIntro, setShowIntro] = useState(() => {
+    try {
+      return localStorage.getItem("cat_intro_done") !== "1";
+    } catch {
+      return true;
+    }
+  });
   const tickRef = useRef(null);
   const syncBusyRef = useRef(false);
 
-  // resume
+  // Selalu buka di beranda. Tryout yang belum selesai ditawarkan lewat tombol "Lanjutkan".
   useEffect(() => {
     const s = loadState();
-    if (s && s.mode === MODES.EXAM && s.pack) {
-      setPack(s.pack);
-      setIdx(s.idx || 0);
-      setAnswers(s.answers || {});
-      setMarked(s.marked || {});
-      setTimeLeft(s.timeLeft ?? s.pack.durationMinutes * 60);
-      setMode(MODES.EXAM);
-      setExamKind(s.pack.kind);
-    }
+    if (s && s.mode === MODES.EXAM && s.pack) setResumeState(s);
   }, []);
+
+  // Simpan nama peserta di perangkat.
+  useEffect(() => {
+    try {
+      const nama = playerName.trim();
+      if (nama) localStorage.setItem("cat_player_name", nama);
+      else localStorage.removeItem("cat_player_name");
+    } catch {
+      /* localStorage bisa diblokir */
+    }
+  }, [playerName]);
 
   // Deteksi Cloudflare D1, cek sesi login, lalu pulihkan kode sinkronisasi tersimpan.
   useEffect(() => {
@@ -178,6 +273,8 @@ export default function App() {
 
   function startExam(kind = examKind) {
     const p = pickPack(kind, skbPackId, skdMode, skdSize, shuffleOrder);
+    clearState();
+    setResumeState(null);
     setPack(p);
     setIdx(0);
     setAnswers({});
@@ -185,6 +282,36 @@ export default function App() {
     setTimeLeft(p.durationMinutes * 60);
     setResult(null);
     setMode(MODES.EXAM);
+  }
+
+  function continueExam() {
+    if (!resumeState?.pack) return;
+    const s = resumeState;
+    setPack(s.pack);
+    setIdx(s.idx || 0);
+    setAnswers(s.answers || {});
+    setMarked(s.marked || {});
+    setTimeLeft(s.timeLeft ?? s.pack.durationMinutes * 60);
+    setExamKind(s.pack.kind);
+    setResult(null);
+    setResumeState(null);
+    setMode(MODES.EXAM);
+  }
+
+  function discardResume() {
+    clearState();
+    setResumeState(null);
+  }
+
+  function enterApp() {
+    try {
+      localStorage.setItem("cat_intro_done", "1");
+    } catch {
+      /* localStorage bisa diblokir */
+    }
+    setShowIntro(false);
+    setMode(MODES.HOME);
+    window.scrollTo(0, 0);
   }
 
   function selectOption(qid, key) {
@@ -242,6 +369,7 @@ export default function App() {
       date: new Date().toISOString(),
       kind: pack.kind,
       name: pack.name,
+      playerName: playerName.trim(),
       durationMinutes: pack.durationMinutes,
       usedSeconds: pack.durationMinutes * 60 - timeLeft,
       result: res,
@@ -250,6 +378,7 @@ export default function App() {
     saveHistory(entry);
     setResult(entry);
     clearState();
+    setResumeState(null);
     setMode(MODES.RESULT);
 
     if (user) {
@@ -293,6 +422,7 @@ export default function App() {
 
   function resetAll() {
     clearState();
+    setResumeState(null);
     setPack(null);
     setAnswers({});
     setMarked({});
@@ -477,6 +607,10 @@ export default function App() {
     return Object.values(map);
   }
 
+  if (showIntro) {
+    return <IntroScreen name={playerName} setName={setPlayerName} onStart={enterApp} />;
+  }
+
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800">
       <header className="bg-[#0f3f66] text-white shadow">
@@ -510,7 +644,27 @@ export default function App() {
         {mode === MODES.HOME && (
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2 space-y-6">
+              {resumeState && (
+                <section className="rounded-xl border border-amber-300 bg-amber-50 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-bold text-amber-900">Ada tryout yang belum selesai</h2>
+                      <p className="mt-1 text-sm text-amber-800">
+                        {resumeState.pack.name} · soal {(resumeState.idx || 0) + 1}/{resumeState.pack.questions.length} · sisa waktu {formatTime(resumeState.timeLeft ?? 0)}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={continueExam} className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700">Lanjutkan</button>
+                      <button onClick={discardResume} className="rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100">Mulai baru</button>
+                    </div>
+                  </div>
+                </section>
+              )}
+
               <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                {playerName.trim() && (
+                  <div className="mb-1 text-sm font-semibold text-sky-700">Halo, {playerName.trim()}! Siap latihan?</div>
+                )}
                 <h1 className="text-2xl font-bold text-slate-900">Tryout Simulasi CAT CPNS</h1>
                 <p className="mt-2 text-slate-600">Latihan SKD (TWK, TIU, TKP) dan SKB dengan tampilan ala CAT: timer, navigasi nomor soal, penandaan ragu-ragu, dan penilaian otomatis.</p>
                 <div className="mt-4 flex flex-wrap gap-2">
@@ -523,6 +677,18 @@ export default function App() {
 
               <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
                 <h2 className="text-lg font-bold mb-4">Mulai Simulasi</h2>
+                <div className="mb-4">
+                  <label htmlFor="player-name" className="block text-xs font-semibold uppercase tracking-wide text-slate-500">Nama peserta (opsional)</label>
+                  <input
+                    id="player-name"
+                    value={playerName}
+                    onChange={(e) => setPlayerName(e.target.value)}
+                    maxLength={40}
+                    placeholder="Contoh: Budi"
+                    className="mt-1 w-full max-w-sm rounded border border-slate-300 px-3 py-2 text-sm"
+                  />
+                  <p className="mt-1 text-xs text-slate-500">Nama dipakai untuk menandai hasil dan riwayat tryout kamu.</p>
+                </div>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className={`rounded-lg border p-4 ${examKind==='SKD'?'border-sky-500 ring-2 ring-sky-100':'border-slate-200'}`}>
                     <label className="flex items-start gap-3 cursor-pointer">
@@ -834,6 +1000,7 @@ export default function App() {
                 <div>
                   <h2 className="text-2xl font-bold">Hasil Tryout</h2>
                   <p className="text-slate-600">{result.name}</p>
+                  {result.playerName && <p className="mt-1 text-sm font-semibold text-sky-700">Peserta: {result.playerName}</p>}
                   <p className="text-sm text-slate-500 mt-1">Dikerjakan: {new Date(result.date).toLocaleString('id-ID')} · Durasi pakai: {formatTime(result.usedSeconds)}</p>
                 </div>
                 <div>
